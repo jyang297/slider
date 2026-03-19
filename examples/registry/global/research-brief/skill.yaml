@@ -1,0 +1,48 @@
+id: research-brief
+version: 1.0.0
+layer: global
+owner: platform
+intent_tags:
+  - research
+  - brief
+  - summarize
+  - compare
+description: Build concise research briefs that summarize options, tradeoffs, and recommendations.
+trigger_examples:
+  - Research a topic and produce a brief with tradeoffs.
+  - Summarize options and recommend a path forward.
+input_schema: {}
+output_schema:
+  type: object
+  properties:
+    summary:
+      type: string
+required_tools: []
+compatible_runtimes: []
+model_constraints:
+  required_capabilities:
+    - synthesis
+  provider_allowlist:
+    - openai
+  provider_denylist: []
+  max_cost_tier: medium
+  max_latency_tier: balanced
+recommended_model_profile:
+  family: general-agent
+  reasoning_level: medium
+  context_window_tier: medium
+  cost_tier: low
+  provider_preferences:
+    - openai
+  capabilities:
+    - synthesis
+preconditions:
+  - Topic statement is available.
+postconditions:
+  - Brief is ready for stakeholder review.
+handoff_tags:
+  - research
+  - brief
+priority: 5
+deprecated: false
+fallback_skill_ids: []

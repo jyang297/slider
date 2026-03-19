@@ -1,0 +1,3 @@
+{"input":"Review this diff and list any bugs or missing tests.","expected_skill":"code-review","available_tools":["repo_search","diff_reader"],"runtime":"langgraph"}
+{"input":"Please analyze the patch for regressions before merge.","expected_skill":"code-review","available_tools":["repo_search","diff_reader"],"runtime":"http"}
+{"input":"I need a code review of this PR focusing on risky changes.","expected_skill":"code-review","available_tools":["repo_search","diff_reader"],"runtime":"langgraph"}

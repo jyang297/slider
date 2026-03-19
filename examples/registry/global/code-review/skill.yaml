@@ -1,0 +1,54 @@
+id: code-review
+version: 1.0.0
+layer: global
+owner: platform
+intent_tags:
+  - code
+  - review
+  - diff
+  - regression
+description: Review code changes, identify regressions, and produce structured findings for engineers.
+trigger_examples:
+  - Review a diff for correctness issues and missing tests.
+  - Analyze a patch and call out regressions or risky behavior.
+input_schema: {}
+output_schema:
+  type: object
+  properties:
+    findings:
+      type: array
+required_tools:
+  - repo_search
+  - diff_reader
+compatible_runtimes:
+  - langgraph
+  - http
+model_constraints:
+  required_capabilities:
+    - code-analysis
+    - tool-use
+  provider_allowlist:
+    - openai
+  provider_denylist: []
+  max_cost_tier: high
+  max_latency_tier: slow
+recommended_model_profile:
+  family: coding-agent
+  reasoning_level: high
+  context_window_tier: large
+  cost_tier: medium
+  provider_preferences:
+    - openai
+  capabilities:
+    - code-analysis
+    - tool-use
+preconditions:
+  - Diff and repository context are available.
+postconditions:
+  - Findings are ready for code review output.
+handoff_tags:
+  - review
+  - engineering
+priority: 15
+deprecated: false
+fallback_skill_ids: []

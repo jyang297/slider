@@ -1,0 +1,37 @@
+id: legacy-ticket-router
+version: 0.9.0
+layer: global
+owner: platform
+intent_tags:
+  - support
+  - legacy
+  - ticket
+description: Deprecated legacy ticket router kept for backward compatibility.
+trigger_examples:
+  - Use the old ticket router.
+input_schema: {}
+output_schema:
+  type: object
+required_tools:
+  - ticket_lookup
+compatible_runtimes: []
+model_constraints:
+  required_capabilities:
+    - classification
+  provider_allowlist:
+    - openai
+  provider_denylist: []
+  max_cost_tier: low
+  max_latency_tier: balanced
+recommended_model_profile:
+  family: general-agent
+  reasoning_level: low
+  context_window_tier: medium
+  cost_tier: low
+  provider_preferences:
+    - openai
+  capabilities:
+    - classification
+deprecated: true
+fallback_skill_ids:
+  - support-triage

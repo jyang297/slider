@@ -1,0 +1,2 @@
+{"input":"Use the support SLA policy to triage this outage ticket.","expected_skill":"support-triage","layer_scope":{"team":"support"},"available_tools":["ticket_lookup"]}
+{"input":"Support operations needs routing owner and severity for this complaint.","expected_skill":"support-triage","layer_scope":{"team":"support"},"available_tools":["ticket_lookup"]}

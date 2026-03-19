@@ -1,0 +1,53 @@
+id: support-triage
+version: 1.2.0
+layer: team
+owner: support-ops
+intent_tags:
+  - support
+  - triage
+  - escalation
+  - sla
+description: Team-specific support triage with SLA and ownership rules for the support organization.
+trigger_examples:
+  - Triage a ticket using support team SLA policy.
+  - Apply the support runbook before escalating a customer issue.
+input_schema: {}
+output_schema:
+  type: object
+  properties:
+    severity:
+      type: string
+    sla_policy:
+      type: string
+required_tools:
+  - ticket_lookup
+compatible_runtimes: []
+model_constraints:
+  required_capabilities:
+    - classification
+    - tool-use
+  provider_allowlist:
+    - openai
+  provider_denylist: []
+  max_cost_tier: medium
+  max_latency_tier: balanced
+recommended_model_profile:
+  family: general-agent
+  reasoning_level: medium
+  context_window_tier: medium
+  cost_tier: low
+  provider_preferences:
+    - openai
+  capabilities:
+    - classification
+    - tool-use
+preconditions:
+  - Ticket text is available.
+postconditions:
+  - Triage summary uses support SLA policy.
+handoff_tags:
+  - support
+  - sla
+priority: 20
+deprecated: false
+fallback_skill_ids: []

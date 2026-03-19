@@ -1,0 +1,3 @@
+{"input":"Summarize this outage timeline for leadership.","expected_skill":"incident-summary","runtime":"langgraph","available_tools":["graph_inspector"]}
+{"input":"Create an incident status update from the workflow state.","expected_skill":"incident-summary","runtime":"langgraph","available_tools":["graph_inspector"]}
+{"input":"Write a production failure summary for operators.","expected_skill":"incident-summary","runtime":"langgraph","available_tools":["graph_inspector"]}
