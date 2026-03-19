@@ -24,3 +24,4 @@ uvicorn skill_manager.api:app --reload
 ```
 
 See [docs/architecture.md](/Users/codingleo/Code/SkillManager/docs/architecture.md) for the package layout and dependency rules.
+See [docs/agent-harness-spike.md](/Users/codingleo/Code/SkillManager/docs/agent-harness-spike.md) for the proposed harness exploration boundary.
