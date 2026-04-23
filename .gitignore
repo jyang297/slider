@@ -1,6 +1,13 @@
-.venv/
-__pycache__/
-*.py[cod]
-.pytest_cache/
+node_modules/
+dist/
+.uiprobe/
+
+# editor / OS
 .DS_Store
-.skill_manager/
+.vscode/
+.idea/
+
+# env files
+.env
+.env.*
+!.env.example

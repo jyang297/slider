@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>UI Debugger Lab</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="shell">
+      <header class="hero">
+        <p class="eyebrow">UI Debugger Test Surface</p>
+        <h1 data-uiprobe="hero-heading">This heading is intentionally placed badly</h1>
+        <p class="subcopy">
+          This page exists to validate whether the debugger can catch layout defects and broken interactions,
+          not just say that elements exist.
+        </p>
+      </header>
+
+      <section class="actions">
+        <button data-uiprobe="composer-trigger" class="primary-action" type="button">Open working modal</button>
+        <button data-uiprobe="broken-modal-trigger" class="secondary-action" type="button">Open broken modal</button>
+      </section>
+
+      <section class="cards">
+        <article class="card">
+          <h2>Other test surface</h2>
+          <p>There is also an oversized badge to give the debugger another obvious layout smell.</p>
+          <span class="badge">TOO MUCH BADGE</span>
+        </article>
+
+        <article class="card">
+          <h2>Upload path</h2>
+          <p>The modal keeps submit enabled while upload is still loading. That is intentional for the test.</p>
+        </article>
+      </section>
+    </div>
+
+    <nav data-uiprobe="bottom-action-bar" class="bottom-action-bar">
+      <span>Feed</span>
+      <span>Search</span>
+      <span>Inbox</span>
+      <span>Profile</span>
+    </nav>
+
+    <div data-uiprobe="composer-modal" class="modal-backdrop" role="dialog" aria-modal="true" hidden>
+      <div class="modal-panel">
+        <div class="modal-body">
+          <h2>Working modal</h2>
+          <textarea placeholder="Write something to the community"></textarea>
+          <label class="field">
+            <span>Upload a file</span>
+            <input data-uiprobe="file-input" type="file" />
+          </label>
+          <div id="upload-status" class="upload-status"></div>
+        </div>
+        <div class="modal-footer">
+          <button data-uiprobe="cancel-button" type="button">Cancel</button>
+          <button data-uiprobe="submit-button" type="button">Post</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const composerTrigger = document.querySelector('[data-uiprobe="composer-trigger"]');
+      const brokenTrigger = document.querySelector('[data-uiprobe="broken-modal-trigger"]');
+      const composerModal = document.querySelector('[data-uiprobe="composer-modal"]');
+      const cancelButton = document.querySelector('[data-uiprobe="cancel-button"]');
+      const fileInput = document.querySelector('[data-uiprobe="file-input"]');
+      const uploadStatus = document.querySelector('#upload-status');
+
+      composerTrigger?.addEventListener('click', () => {
+        composerModal.hidden = false;
+      });
+
+      cancelButton?.addEventListener('click', () => {
+        composerModal.hidden = true;
+      });
+
+      fileInput?.addEventListener('change', () => {
+        uploadStatus.innerHTML = '<span class="loading-pill" data-uiprobe="upload-loading">Uploading asset...</span>';
+        window.setTimeout(() => {
+          uploadStatus.innerHTML = '<strong>Preview ready.</strong>';
+        }, 1600);
+      });
+
+      brokenTrigger?.addEventListener('click', () => {
+        window.dispatchEvent(new CustomEvent('uiprobe:broken-trigger-clicked'));
+      });
+    </script>
+  </body>
+</html>

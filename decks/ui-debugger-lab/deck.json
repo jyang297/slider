@@ -1,0 +1,18 @@
+{
+  "deck_id": "ui-debugger-lab",
+  "name": "UI Debugger Lab",
+  "app_id": "ui-debugger-lab",
+  "goal": "Exercise debugger behavior against a controlled surface with known layout and interaction defects.",
+  "global_guidance": [
+    "Do not stop at verifying presence; verify whether the position and interaction are correct.",
+    "Treat broken modal triggers and bad heading placement as first-class defects."
+  ],
+  "style_rules": [
+    "Headings should sit inside the main content column.",
+    "Modal launch buttons must create a visible state change."
+  ],
+  "interaction_principles": [
+    "The working modal path should be distinguishable from the broken trigger path.",
+    "Upload loading must not be treated as ready state."
+  ]
+}

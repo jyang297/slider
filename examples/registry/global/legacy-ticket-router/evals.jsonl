@@ -1,1 +1,0 @@
-{"input":"Use the old legacy ticket router for this complaint.","expected_skill":"support-triage","available_tools":["ticket_lookup"]}

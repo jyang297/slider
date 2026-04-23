@@ -1,3 +1,0 @@
-{"input":"Triage this customer outage ticket and suggest the next team.","expected_skill":"support-triage","available_tools":["ticket_lookup"]}
-{"input":"A user is angry that the invoice amount is wrong. Please classify and triage.","expected_skill":"support-triage","available_tools":["ticket_lookup"]}
-{"input":"Summarize this support case and decide severity for escalation.","expected_skill":"support-triage","available_tools":["ticket_lookup"]}

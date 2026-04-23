@@ -1,0 +1,22 @@
+{
+  "name": "ui-probe",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Deck-driven UI debugger CLI for community-platform journeys.",
+  "type": "module",
+  "bin": {
+    "uiprobe": "./dist/cli.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "check": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.90.0",
+    "playwright": "^1.54.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.18",
+    "typescript": "^5.8.3"
+  }
+}

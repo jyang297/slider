@@ -1,0 +1,53 @@
+[
+  {
+    "slide_id": "lab-main",
+    "deck_id": "ui-debugger-lab",
+    "surface_type": "page",
+    "route_pattern": "/index.html",
+    "surface_id": "lab-main",
+    "title": "Debugger Lab Main",
+    "expected_outcome": "The heading should be visually anchored and both modal buttons should behave predictably.",
+    "journey_refs": ["create-post"],
+    "target_elements": ["hero heading", "working modal button", "broken modal button", "bottom action bar"],
+    "speaker_notes": [
+      "Catch the difference between a button existing and a button actually doing the right thing.",
+      "Heading placement matters here; do not treat it as cosmetic noise."
+    ],
+    "special_checks": [
+      "Verify the hero heading stays inside the readable content column."
+    ],
+    "recent_changes": [
+      "The layout and broken trigger are intentionally unstable in this lab."
+    ],
+    "known_risks": [
+      "The broken trigger does not open any surface.",
+      "The bottom action bar remains visible beneath the modal on mobile."
+    ]
+  },
+  {
+    "slide_id": "lab-modal",
+    "deck_id": "ui-debugger-lab",
+    "surface_type": "modal",
+    "route_pattern": "/index.html",
+    "surface_id": "lab-modal",
+    "title": "Debugger Lab Modal",
+    "expected_outcome": "The working modal should open, keep upload/loading transitions explicit, and avoid background interference.",
+    "journey_refs": ["create-post"],
+    "target_elements": ["textarea", "upload loading state", "submit button"],
+    "speaker_notes": [
+      "The upload path is intentionally wrong; submit stays enabled too early.",
+      "The mobile modal should not compete with the persistent bottom bar."
+    ],
+    "special_checks": [
+      "Verify the upload loading indicator and submit state do not overlap incorrectly.",
+      "Verify the modal interaction path and the broken trigger path are distinguishable."
+    ],
+    "recent_changes": [
+      "The modal remains intentionally under-specified for the debugger lab."
+    ],
+    "known_risks": [
+      "Upload-ready state is desynchronized from the visible loading indicator.",
+      "Mobile overlay layering is intentionally wrong."
+    ]
+  }
+]
