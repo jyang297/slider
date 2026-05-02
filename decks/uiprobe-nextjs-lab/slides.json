@@ -1,0 +1,21 @@
+[
+  {
+    "slide_id": "nextjs-main",
+    "deck_id": "uiprobe-nextjs-lab",
+    "surface_type": "page",
+    "route_pattern": "/",
+    "surface_id": "nextjs-main",
+    "title": "Next.js Lab Main",
+    "expected_outcome": "",
+    "journey_refs": [
+      "create-post"
+    ],
+    "target_elements": [],
+    "speaker_notes": [
+      "the title should be a bit left and in the same line."
+    ],
+    "special_checks": [],
+    "recent_changes": [],
+    "known_risks": []
+  }
+]

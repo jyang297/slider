@@ -1,0 +1,9 @@
+{
+  "deck_id": "uiprobe-nextjs-lab",
+  "name": "UI Debugger Lab — Next.js (empty)",
+  "app_id": "uiprobe-nextjs-lab",
+  "goal": "Demonstrate the manual-guidance flow: this deck ships with no notes so both prompts (empty-guidance + new-surface) fire on first run.",
+  "global_guidance": [],
+  "style_rules": [],
+  "interaction_principles": []
+}

@@ -1,10 +1,33 @@
 import { execFile } from "node:child_process";
+import { existsSync } from "node:fs";
 import path from "node:path";
 import { promisify } from "node:util";
 
-import type { ReviewRequest } from "../models.js";
+import type { RecentChange, ReviewRequest } from "../models.js";
+import type { Recipe } from "../recipes/contract.js";
 
 const execFileAsync = promisify(execFile);
+
+export interface RawReviewArgs {
+  target: string | null;
+  journey: string | null;
+  focus: string[] | null;
+  deckId: string | null;
+  recipeId: string | null;
+  sessionFocus: string[];
+  outputDir: string | null;
+  viewportMode: string;
+  changeSummaryFlag: string | null;
+  sinceRef: string | null;
+  modelFlag: string | null;
+  positional: string[];
+}
+
+export interface ResolveOptions {
+  deckId: string;
+  recipeId: string;
+  cwd: string;
+}
 
 function takeFlag(args: string[], name: string): string | undefined {
   const index = args.indexOf(name);
@@ -14,12 +37,55 @@ function takeFlag(args: string[], name: string): string | undefined {
   return args[index + 1];
 }
 
-function requiredFlag(args: string[], name: string): string {
-  const value = takeFlag(args, name);
-  if (!value) {
-    throw new Error(`missing required flag: ${name}`);
+function collectMulti(args: string[], name: string): string[] {
+  const collected: string[] = [];
+  for (let i = 0; i < args.length; i += 1) {
+    if (args[i] === name && i + 1 < args.length) {
+      const value = args[i + 1];
+      if (value && !value.startsWith("--")) {
+        collected.push(value.trim());
+      }
+    }
   }
-  return value;
+  return collected.filter(Boolean);
+}
+
+function collectPositional(args: string[]): string[] {
+  const positional: string[] = [];
+  for (let i = 0; i < args.length; i += 1) {
+    const arg = args[i];
+    if (arg.startsWith("--")) {
+      const next = args[i + 1];
+      if (!arg.includes("=") && next !== undefined && !next.startsWith("--")) {
+        i += 1;
+      }
+      continue;
+    }
+    positional.push(arg);
+  }
+  return positional;
+}
+
+export function parseReviewArgs(args: string[]): RawReviewArgs {
+  const focusFlag = takeFlag(args, "--focus");
+  const focus = focusFlag
+    ? focusFlag.split(",").map((item) => item.trim()).filter(Boolean)
+    : null;
+
+  return {
+    target: takeFlag(args, "--target") ?? null,
+    journey: takeFlag(args, "--journey") ?? null,
+    focus,
+    deckId: takeFlag(args, "--deck") ?? null,
+    recipeId: takeFlag(args, "--recipe") ?? null,
+    sessionFocus: collectMulti(args, "--session-focus"),
+    outputDir: takeFlag(args, "--output") ?? null,
+    viewportMode: takeFlag(args, "--viewport-mode") ?? "desktop_and_mobile",
+    changeSummaryFlag: takeFlag(args, "--change-summary") ?? null,
+    sinceRef: takeFlag(args, "--since") ?? null,
+    modelFlag: takeFlag(args, "--model") ?? null,
+    positional: collectPositional(args),
+  };
 }
 
 async function resolveSinceRef(ref: string): Promise<string | null> {
@@ -39,46 +105,112 @@ async function resolveSinceRef(ref: string): Promise<string | null> {
   }
 }
 
-export async function parseReviewRequest(args: string[]): Promise<ReviewRequest> {
-  const target = requiredFlag(args, "--target");
-  const journey = requiredFlag(args, "--journey");
-  const focus = requiredFlag(args, "--focus")
-    .split(",")
-    .map((item) => item.trim())
-    .filter(Boolean);
-  const deckId = requiredFlag(args, "--deck");
-  const recipeId = takeFlag(args, "--recipe") ?? deckId;
-  const sessionFocus = args
-    .flatMap((arg, index) => (arg === "--session-focus" && args[index + 1] ? [args[index + 1]] : []))
-    .map((item) => item.trim())
-    .filter(Boolean);
-  const outputDir = takeFlag(args, "--output") ?? path.resolve(process.cwd(), ".uiprobe", "runs", "latest");
-  const viewportMode = takeFlag(args, "--viewport-mode") ?? "desktop_and_mobile";
+function defaultJourney(recipe: Recipe): string {
+  const keys = Object.keys(recipe.journeys);
+  if (keys.length === 0) {
+    throw new Error(`recipe '${recipe.recipe_id}' declares no journeys; pass --journey or add one`);
+  }
+  if (keys.length === 1) {
+    return keys[0];
+  }
+  throw new Error(
+    `recipe '${recipe.recipe_id}' has multiple journeys (${keys.join(", ")}); pass --journey <name>`,
+  );
+}
 
-  const changeSummaryFlag = takeFlag(args, "--change-summary");
-  const sinceRef = takeFlag(args, "--since");
-  let recentChange: ReviewRequest["recentChange"] = { summary: null, source: null };
-  if (changeSummaryFlag && changeSummaryFlag.trim()) {
-    recentChange = { summary: changeSummaryFlag.trim(), source: "cli" };
-  } else if (sinceRef) {
-    const summary = await resolveSinceRef(sinceRef);
+function defaultFocus(recipe: Recipe): string[] {
+  const set = new Set<string>();
+  for (const check of recipe.checks) {
+    for (const f of check.focus) set.add(f);
+  }
+  if (set.size === 0) {
+    return ["modal", "upload", "mobile", "visual"];
+  }
+  return [...set];
+}
+
+function resolveLocalTargetPath(target: string, cwd: string): string | null {
+  const cleaned = target.startsWith("/") ? target.slice(1) : target;
+  const candidates = [
+    path.resolve(cwd, "test-site", cleaned),
+    path.resolve(cwd, cleaned),
+  ];
+  for (const candidate of candidates) {
+    if (existsSync(candidate)) {
+      return `file://${candidate}`;
+    }
+  }
+  return null;
+}
+
+function defaultTarget(recipe: Recipe, cwd: string): string {
+  const declared = recipe.targets[0];
+  if (!declared) {
+    throw new Error(
+      `recipe '${recipe.recipe_id}' has no targets; pass --target <url|path>`,
+    );
+  }
+  if (/^https?:\/\//.test(declared) || declared.startsWith("file://")) {
+    return declared;
+  }
+  const resolved = resolveLocalTargetPath(declared, cwd);
+  if (resolved) {
+    return resolved;
+  }
+  throw new Error(
+    `recipe '${recipe.recipe_id}' targets '${declared}' but no matching file exists relative to ${cwd} or ${cwd}/test-site/. Pass --target.`,
+  );
+}
+
+function resolveTarget(raw: RawReviewArgs, recipe: Recipe, cwd: string): string {
+  if (!raw.target) {
+    return defaultTarget(recipe, cwd);
+  }
+  const value = raw.target;
+  if (/^https?:\/\//.test(value) || value.startsWith("file://")) {
+    return value;
+  }
+  const resolved = resolveLocalTargetPath(value, cwd);
+  if (resolved) {
+    return resolved;
+  }
+  if (path.isAbsolute(value) && existsSync(value)) {
+    return `file://${value}`;
+  }
+  throw new Error(`--target '${value}' could not be resolved to a URL or existing file`);
+}
+
+export async function resolveReviewRequest(
+  raw: RawReviewArgs,
+  recipe: Recipe,
+  opts: ResolveOptions,
+): Promise<ReviewRequest> {
+  const journey = raw.journey ?? defaultJourney(recipe);
+  const focus = raw.focus ?? defaultFocus(recipe);
+  const target = resolveTarget(raw, recipe, opts.cwd);
+  const outputDir =
+    raw.outputDir ?? path.resolve(opts.cwd, ".uiprobe", "runs", "latest");
+
+  let recentChange: RecentChange = { summary: null, source: null };
+  if (raw.changeSummaryFlag && raw.changeSummaryFlag.trim()) {
+    recentChange = { summary: raw.changeSummaryFlag.trim(), source: "cli" };
+  } else if (raw.sinceRef) {
+    const summary = await resolveSinceRef(raw.sinceRef);
     if (summary) {
       recentChange = { summary, source: "git" };
     }
   }
 
-  const modelFlag = takeFlag(args, "--model") ?? null;
-
   return {
     target,
     journey,
     focus,
-    deckId,
-    recipeId,
-    sessionFocus,
+    deckId: opts.deckId,
+    recipeId: opts.recipeId,
+    sessionFocus: raw.sessionFocus,
     outputDir,
-    viewportMode,
+    viewportMode: raw.viewportMode,
     recentChange,
-    modelFlag,
+    modelFlag: raw.modelFlag,
   };
 }

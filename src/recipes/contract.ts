@@ -78,10 +78,17 @@ export interface RecipeCheck {
   vlm_prompt?: string;
 }
 
+export interface RecipeSource {
+  scan: string[];
+  derive_selectors?: boolean;
+  derive_tracked_bboxes?: boolean;
+}
+
 export interface Recipe {
   recipe_id: string;
   recipe_version: string;
   targets: string[];
+  source?: RecipeSource;
   selectors: Record<string, string[]>;
   signals: Record<string, SignalRule>;
   tracked_modals: Array<{ name: string; selector: string }>;

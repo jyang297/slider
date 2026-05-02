@@ -1,0 +1,63 @@
+import { existsSync } from "node:fs";
+import { readFile, readdir } from "node:fs/promises";
+import path from "node:path";
+
+const SCANNED_EXTS = new Set([".tsx", ".jsx", ".html", ".htm"]);
+const SKIP_DIRS = new Set([
+  "node_modules",
+  ".next",
+  ".turbo",
+  ".vercel",
+  ".uiprobe",
+  "dist",
+  "build",
+  ".git",
+]);
+
+const ATTR_RE =
+  /data-uiprobe\s*=\s*(?:"([^"]+)"|'([^']+)'|\{\s*["']([^"']+)["']\s*\})/g;
+
+export interface DiscoveredSurface {
+  name: string;
+  files: string[];
+}
+
+async function* walkFiles(root: string): AsyncGenerator<string> {
+  const entries = await readdir(root, { withFileTypes: true });
+  for (const entry of entries) {
+    if (entry.name.startsWith(".") && !entry.name.match(/^\.[a-z0-9_-]+$/i)) continue;
+    if (SKIP_DIRS.has(entry.name)) continue;
+    const full = path.join(root, entry.name);
+    if (entry.isDirectory()) {
+      yield* walkFiles(full);
+    } else if (entry.isFile() && SCANNED_EXTS.has(path.extname(entry.name).toLowerCase())) {
+      yield full;
+    }
+  }
+}
+
+export async function scanSourceForSurfaces(roots: string[]): Promise<DiscoveredSurface[]> {
+  const found = new Map<string, Set<string>>();
+  for (const root of roots) {
+    if (!existsSync(root)) continue;
+    for await (const file of walkFiles(root)) {
+      let content: string;
+      try {
+        content = await readFile(file, "utf-8");
+      } catch {
+        continue;
+      }
+      for (const match of content.matchAll(ATTR_RE)) {
+        const name = match[1] ?? match[2] ?? match[3];
+        if (!name) continue;
+        if (!found.has(name)) {
+          found.set(name, new Set());
+        }
+        found.get(name)!.add(file);
+      }
+    }
+  }
+  return [...found.entries()]
+    .map(([name, fileSet]) => ({ name, files: [...fileSet].sort() }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
