@@ -10,27 +10,54 @@ export default function RunBar({ onDone }: Props): JSX.Element {
   const [running, setRunning] = useState(false);
   const [logs, setLogs] = useState<string[]>([]);
   const [showLogs, setShowLogs] = useState(false);
+  const [headed, setHeaded] = useState(false);
+  const [interactive, setInteractive] = useState(false);
 
   const start = useCallback(() => {
     if (running) return;
     setRunning(true);
     setLogs([]);
     setShowLogs(true);
-    streamRun(async (event) => {
-      if (event.type === "log") {
-        setLogs((prev) => [...prev, event.line ?? ""]);
-      } else if (event.type === "done") {
-        setRunning(false);
-        if (event.error) {
-          setLogs((prev) => [...prev, `[error] ${event.error}`]);
+    streamRun(
+      async (event) => {
+        if (event.type === "log") {
+          setLogs((prev) => [...prev, event.line ?? ""]);
+        } else if (event.type === "done") {
+          setRunning(false);
+          if (event.error) {
+            setLogs((prev) => [...prev, `[error] ${event.error}`]);
+          }
+          await onDone();
         }
-        await onDone();
-      }
-    });
-  }, [running, onDone]);
+      },
+      { headed: headed || interactive, interactive },
+    );
+  }, [running, onDone, headed, interactive]);
 
   return (
     <>
+      <label
+        style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 12, color: "var(--muted)" }}
+      >
+        <input
+          type="checkbox"
+          checked={headed}
+          disabled={interactive}
+          onChange={(event) => setHeaded(event.target.checked)}
+        />
+        Headed
+      </label>
+      <label
+        style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 12, color: "var(--muted)" }}
+        title="Show the browser AND prompt in-page for new surfaces during the journey"
+      >
+        <input
+          type="checkbox"
+          checked={interactive}
+          onChange={(event) => setInteractive(event.target.checked)}
+        />
+        Interactive
+      </label>
       <button className="primary" onClick={start} disabled={running}>
         {running ? "Running…" : "Run probe"}
       </button>

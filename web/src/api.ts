@@ -47,8 +47,17 @@ export interface RunEvent {
   error?: string;
 }
 
-export function streamRun(onEvent: (event: RunEvent) => void): () => void {
-  const source = new EventSource("/api/run");
+export interface RunOptions {
+  headed?: boolean;
+  interactive?: boolean;
+}
+
+export function streamRun(onEvent: (event: RunEvent) => void, options: RunOptions = {}): () => void {
+  const params = new URLSearchParams();
+  if (options.headed) params.set("headed", "1");
+  if (options.interactive) params.set("interactive", "1");
+  const url = params.toString() ? `/api/run?${params.toString()}` : "/api/run";
+  const source = new EventSource(url);
   source.addEventListener("log", (event) => {
     const message = event as MessageEvent<string>;
     const parsed = JSON.parse(message.data) as { stream: "stdout" | "stderr"; line: string };

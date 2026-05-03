@@ -90,11 +90,19 @@ async function handleSlidePatch(
   return { slides };
 }
 
-function reviewArgsForState(deckId: string): string[] {
-  return ["uiprobe", "review", deckId];
+function reviewArgs(deckId: string, options: { headed?: boolean; interactive?: boolean }): string[] {
+  const args = ["uiprobe", "review", deckId];
+  if (options.interactive) args.push("--interactive");
+  else if (options.headed) args.push("--headed");
+  return args;
 }
 
-function streamReview(req: IncomingMessage, res: ServerResponse, paths: UiPaths): void {
+function streamReview(
+  req: IncomingMessage,
+  res: ServerResponse,
+  paths: UiPaths,
+  url: URL,
+): void {
   res.writeHead(200, {
     "content-type": "text/event-stream",
     "cache-control": "no-store",
@@ -104,10 +112,15 @@ function streamReview(req: IncomingMessage, res: ServerResponse, paths: UiPaths)
     res.write(`event: ${event}\n`);
     res.write(`data: ${JSON.stringify(data)}\n\n`);
   };
-  const args = reviewArgsForState(paths.deckId);
+  const headed = url.searchParams.get("headed") === "1";
+  const interactive = url.searchParams.get("interactive") === "1";
+  const args = reviewArgs(paths.deckId, { headed, interactive });
+  // Interactive mode needs the prompts to actually run, so don't suppress them.
+  const env = { ...process.env };
+  if (!interactive) env.UIPROBE_NO_PROMPT = "1";
   const child = spawn("npx", args, {
     cwd: paths.rootDir,
-    env: { ...process.env, UIPROBE_NO_PROMPT: "1" },
+    env,
   });
   child.stdout.on("data", (chunk: Buffer) => {
     for (const line of chunk.toString("utf-8").split(/\r?\n/)) {
@@ -156,7 +169,7 @@ async function handle(req: IncomingMessage, res: ServerResponse, paths: UiPaths,
   }
 
   if (url.pathname === "/api/run" && (method === "GET" || method === "POST")) {
-    streamReview(req, res, paths);
+    streamReview(req, res, paths, url);
     return;
   }
 

@@ -22,6 +22,8 @@ export interface ReviewRequest {
   viewportMode: string;
   recentChange: RecentChange;
   modelFlag: string | null;
+  headed: boolean;
+  interactive: boolean;
 }
 
 export interface DeckDefinition {

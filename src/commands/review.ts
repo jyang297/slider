@@ -92,6 +92,7 @@ export async function reviewCommand(args: string[]): Promise<void> {
     recipe,
     model,
     apiKey: key?.key ?? null,
+    deckRoot,
   });
   const outputs = await writeRunOutputs(bundle, calls, request.outputDir);
 

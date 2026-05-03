@@ -7,6 +7,11 @@ import type { ActiveDeckContext, StepArtifact } from "../models.js";
 import type { Recipe, RecipeJourney, RecipeStep } from "./contract.js";
 import { evaluateSignals, firstVisibleSelector, trackedElementBboxes, visibleModalEntries } from "./signal-eval.js";
 
+export interface SnapshotInfo {
+  stepId: string;
+  visibleSurfaces: string[];
+}
+
 export interface InterpreterInputs {
   page: Page;
   recipe: Recipe;
@@ -17,6 +22,7 @@ export interface InterpreterInputs {
   consoleEvents: string[];
   getRequestCount: () => number;
   getFailedRequestCount: () => number;
+  onSnapshotComplete?: (snapshot: SnapshotInfo) => Promise<void>;
 }
 
 export interface InterpreterResult {
@@ -115,7 +121,7 @@ function pushNote(pendingNotes: string[], note: string | null, merge: boolean): 
 }
 
 export async function runRecipeJourney(inputs: InterpreterInputs): Promise<InterpreterResult> {
-  const { page, recipe, journeyName, deck, viewportName, outputDir, consoleEvents, getRequestCount, getFailedRequestCount } = inputs;
+  const { page, recipe, journeyName, deck, viewportName, outputDir, consoleEvents, getRequestCount, getFailedRequestCount, onSnapshotComplete } = inputs;
   const steps: StepArtifact[] = [];
   const missingSignals: string[] = [];
   let stepNumber = 0;
@@ -128,23 +134,33 @@ export async function runRecipeJourney(inputs: InterpreterInputs): Promise<Inter
     pendingSummary: string[];
   }): Promise<void> => {
     stepNumber += 1;
-    steps.push(
-      await buildStepArtifact({
-        page,
-        recipe,
-        deck,
-        label: args.label,
-        action: args.action,
-        viewportName,
-        stepNumber,
-        outputDir,
-        consoleEvents: [...consoleEvents, ...args.pendingNotes],
-        additionalSignals: args.pendingSignals,
-        additionalSummary: args.pendingSummary,
-        requestCount: getRequestCount(),
-        failedRequestCount: getFailedRequestCount(),
-      }),
-    );
+    const artifact = await buildStepArtifact({
+      page,
+      recipe,
+      deck,
+      label: args.label,
+      action: args.action,
+      viewportName,
+      stepNumber,
+      outputDir,
+      consoleEvents: [...consoleEvents, ...args.pendingNotes],
+      additionalSignals: args.pendingSignals,
+      additionalSummary: args.pendingSummary,
+      requestCount: getRequestCount(),
+      failedRequestCount: getFailedRequestCount(),
+    });
+    steps.push(artifact);
+    if (onSnapshotComplete) {
+      const seen = new Set<string>();
+      const visibleSurfaces: string[] = [];
+      for (const modal of artifact.visible_modals) {
+        if (!seen.has(modal.name)) { seen.add(modal.name); visibleSurfaces.push(modal.name); }
+      }
+      for (const bbox of artifact.element_bboxes) {
+        if (!seen.has(bbox.name)) { seen.add(bbox.name); visibleSurfaces.push(bbox.name); }
+      }
+      await onSnapshotComplete({ stepId: artifact.step_id, visibleSurfaces });
+    }
   };
 
   await pushSnapshot({

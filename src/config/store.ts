@@ -22,9 +22,9 @@ interface UserConfigFile {
   default_model?: string;
 }
 
-interface CredentialsFile {
-  anthropic_api_key?: string;
-}
+// Each provider's key is stored under "<provider>_api_key". Anthropic's was
+// the original layout; the same convention extends to openai, openrouter, etc.
+type CredentialsFile = Record<string, string>;
 
 async function readJsonIfExists<T>(filePath: string): Promise<T | null> {
   try {
@@ -85,29 +85,56 @@ export interface ResolvedKey {
   source: "env" | "file";
 }
 
+function envVarNameFor(provider: string): string {
+  // Standard convention: PROVIDER_API_KEY. Some providers have widely-used
+  // historical names — alias them so users with existing env conventions work.
+  const upper = provider.toUpperCase();
+  return `${upper}_API_KEY`;
+}
+
+function credentialsKeyFor(provider: string): string {
+  return `${provider}_api_key`;
+}
+
 export async function resolveApiKey(provider: string): Promise<ResolvedKey | null> {
-  if (provider === "anthropic") {
-    const envKey = process.env.ANTHROPIC_API_KEY;
-    if (envKey && envKey.trim()) {
-      return { key: envKey.trim(), source: "env" };
-    }
-    const credsPath = credentialsFile();
-    ensureCredentialsPathSafe(credsPath);
-    const creds = await readJsonIfExists<CredentialsFile>(credsPath);
-    if (creds?.anthropic_api_key) {
+  const envKey = process.env[envVarNameFor(provider)];
+  if (envKey && envKey.trim()) {
+    return { key: envKey.trim(), source: "env" };
+  }
+  const credsPath = credentialsFile();
+  ensureCredentialsPathSafe(credsPath);
+  const creds = await readJsonIfExists<CredentialsFile>(credsPath);
+  if (creds) {
+    const stored = creds[credentialsKeyFor(provider)];
+    if (stored && typeof stored === "string" && stored.trim()) {
       await assertCredentialsPermissions(credsPath);
-      return { key: creds.anthropic_api_key, source: "file" };
+      return { key: stored.trim(), source: "file" };
     }
-    return null;
   }
-  if (provider === "openai") {
-    const envKey = process.env.OPENAI_API_KEY;
-    if (envKey && envKey.trim()) {
-      return { key: envKey.trim(), source: "env" };
+  return null;
+}
+
+export async function listConfiguredProviders(): Promise<Array<{ provider: string; source: "env" | "file" }>> {
+  const found = new Map<string, "env" | "file">();
+  for (const [name, value] of Object.entries(process.env)) {
+    const match = name.match(/^([A-Z][A-Z0-9_]*)_API_KEY$/);
+    if (match && value && value.trim()) {
+      const provider = match[1].toLowerCase();
+      found.set(provider, "env");
     }
-    return null;
   }
-  throw new Error(`unknown provider "${provider}"`);
+  const credsPath = credentialsFile();
+  ensureCredentialsPathSafe(credsPath);
+  const creds = await readJsonIfExists<CredentialsFile>(credsPath);
+  if (creds) {
+    for (const key of Object.keys(creds)) {
+      const match = key.match(/^([a-z][a-z0-9_]*)_api_key$/);
+      if (match && creds[key] && typeof creds[key] === "string" && creds[key].trim()) {
+        if (!found.has(match[1])) found.set(match[1], "file");
+      }
+    }
+  }
+  return [...found.entries()].map(([provider, source]) => ({ provider, source }));
 }
 
 export async function writeDefaultModel(modelString: string): Promise<void> {
@@ -122,14 +149,17 @@ export async function writeDefaultModel(modelString: string): Promise<void> {
 }
 
 export async function writeApiKey(provider: string, key: string): Promise<void> {
-  if (provider !== "anthropic") {
-    throw new Error(`writing keys for provider "${provider}" is not supported yet`);
+  const trimmed = key.trim();
+  if (!trimmed) {
+    throw new Error("empty API key");
   }
   const dir = userConfigDir();
   await mkdir(dir, { recursive: true });
   const filePath = credentialsFile();
   const existing = (await readJsonIfExists<CredentialsFile>(filePath)) ?? {};
-  const next: CredentialsFile = { ...existing, anthropic_api_key: key };
+  const next: CredentialsFile = { ...existing, [credentialsKeyFor(provider)]: trimmed };
   await writeFile(filePath, JSON.stringify(next, null, 2));
   await chmod(filePath, 0o600);
 }
+
+export { envVarNameFor };

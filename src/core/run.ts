@@ -7,8 +7,8 @@ import type { ProbeEngine } from "../probes/call.js";
 import type { ProbeCallRecord } from "../probes/contract.js";
 import { rulesEngine } from "../probes/engine-rules.js";
 import { createVLMEngine } from "../probes/engine-vlm.js";
-import { createAnthropicVLMClient } from "../probes/vlm/anthropic.js";
 import { createNoopVLMClient } from "../probes/vlm/noop.js";
+import { supportedVlmProviders, vlmClientFor } from "../probes/vlm/registry.js";
 import type { Recipe } from "../recipes/contract.js";
 import { runPlaywrightReview } from "../runner/playwright.js";
 
@@ -22,6 +22,7 @@ export interface CreateRunInputs {
   recipe: Recipe;
   model: ModelSelection;
   apiKey: string | null;
+  deckRoot: string;
 }
 
 export interface CreateRunResult {
@@ -46,25 +47,30 @@ function buildEngines(args: {
   if (!recipeNeedsVLM(recipe)) {
     return { engines, vlmSkipReason: null };
   }
-  if (model.provider === "anthropic" && apiKey) {
-    const client = createAnthropicVLMClient({ apiKey, model: model.model });
-    engines.vlm = createVLMEngine({ client, outputDir });
-    return { engines, vlmSkipReason: null };
+  const supported = supportedVlmProviders();
+  let reason: string | null = null;
+  if (!supported.includes(model.provider)) {
+    reason = `provider '${model.provider}' not wired for VLM (supported: ${supported.join(", ")})`;
+  } else if (!apiKey) {
+    reason = `no ${model.provider} API key configured (run: uiprobe config set-key ${model.provider})`;
+  } else {
+    const client = vlmClientFor(model.provider, { apiKey, model: model.model });
+    if (client) {
+      engines.vlm = createVLMEngine({ client, outputDir });
+      return { engines, vlmSkipReason: null };
+    }
+    reason = `failed to instantiate VLM client for provider '${model.provider}'`;
   }
-  const reason =
-    model.provider !== "anthropic"
-      ? `provider ${model.provider} not yet wired for VLM`
-      : `no ${model.provider} API key configured`;
   const noop = createNoopVLMClient(reason);
   engines.vlm = createVLMEngine({ client: noop, outputDir });
   return { engines, vlmSkipReason: reason };
 }
 
 export async function createRun(inputs: CreateRunInputs): Promise<CreateRunResult> {
-  const { request, activeDeck, recipe, model, apiKey } = inputs;
+  const { request, activeDeck, recipe, model, apiKey, deckRoot } = inputs;
   const runId = `run_${randomUUID()}`;
   const resolvedOutputDir = path.resolve(request.outputDir);
-  const browserArtifacts = await runPlaywrightReview(request, activeDeck, recipe, resolvedOutputDir);
+  const browserArtifacts = await runPlaywrightReview(request, activeDeck, recipe, resolvedOutputDir, deckRoot);
 
   const { engines, vlmSkipReason } = buildEngines({
     recipe,

@@ -20,6 +20,8 @@ export interface RawReviewArgs {
   changeSummaryFlag: string | null;
   sinceRef: string | null;
   modelFlag: string | null;
+  headed: boolean;
+  interactive: boolean;
   positional: string[];
 }
 
@@ -66,11 +68,19 @@ function collectPositional(args: string[]): string[] {
   return positional;
 }
 
+function hasFlag(args: string[], name: string): boolean {
+  return args.includes(name);
+}
+
 export function parseReviewArgs(args: string[]): RawReviewArgs {
   const focusFlag = takeFlag(args, "--focus");
   const focus = focusFlag
     ? focusFlag.split(",").map((item) => item.trim()).filter(Boolean)
     : null;
+
+  // --interactive implies --headed (you can't answer prompts on an invisible browser).
+  const interactive = hasFlag(args, "--interactive");
+  const headed = interactive || hasFlag(args, "--headed");
 
   return {
     target: takeFlag(args, "--target") ?? null,
@@ -84,6 +94,8 @@ export function parseReviewArgs(args: string[]): RawReviewArgs {
     changeSummaryFlag: takeFlag(args, "--change-summary") ?? null,
     sinceRef: takeFlag(args, "--since") ?? null,
     modelFlag: takeFlag(args, "--model") ?? null,
+    headed,
+    interactive,
     positional: collectPositional(args),
   };
 }
@@ -212,5 +224,7 @@ export async function resolveReviewRequest(
     viewportMode: raw.viewportMode,
     recentChange,
     modelFlag: raw.modelFlag,
+    headed: raw.headed,
+    interactive: raw.interactive,
   };
 }

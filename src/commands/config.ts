@@ -1,17 +1,21 @@
 import { stdin } from "node:process";
 import {
+  envVarNameFor,
+  listConfiguredProviders,
   resolveApiKey,
   resolveModelSelection,
   userConfigDir,
   writeApiKey,
   writeDefaultModel,
 } from "../config/store.js";
+import { supportedVlmProviders } from "../probes/vlm/registry.js";
 
 function usage(): void {
   console.error("Usage:");
   console.error("  uiprobe config doctor");
   console.error("  uiprobe config set-model <provider>:<model-id>");
   console.error("  uiprobe config set-key <provider>   # reads key from stdin");
+  console.error(`  supported VLM providers: ${supportedVlmProviders().join(", ")}`);
 }
 
 async function readStdin(): Promise<string> {
@@ -36,14 +40,30 @@ export async function configCommand(args: string[]): Promise<void> {
 
   if (sub === "doctor") {
     const model = await resolveModelSelection(null);
-    const key = await resolveApiKey(model.provider);
     console.log(`config dir: ${userConfigDir()}`);
-    console.log(`model: ${model.provider}:${model.model} (source: ${model.source})`);
-    if (key) {
-      console.log(`api key (${model.provider}): detected, length=${key.key.length}, source=${key.source}`);
+    console.log(`active model: ${model.provider}:${model.model} (source: ${model.source})`);
+    console.log("");
+    console.log("configured keys:");
+    const configured = await listConfiguredProviders();
+    if (configured.length === 0) {
+      console.log("  (none)");
     } else {
-      console.log(`api key (${model.provider}): not configured`);
-      console.log(`  set env ${envVarNameFor(model.provider)} or run: uiprobe config set-key ${model.provider}`);
+      for (const entry of configured) {
+        const key = await resolveApiKey(entry.provider);
+        const len = key?.key.length ?? 0;
+        console.log(`  ${entry.provider.padEnd(12)} length=${len}, source=${entry.source}`);
+      }
+    }
+    console.log("");
+    const supported = supportedVlmProviders();
+    console.log(`supported VLM providers: ${supported.join(", ")}`);
+    const missing = supported.filter((provider) => !configured.find((entry) => entry.provider === provider));
+    if (missing.length > 0) {
+      console.log("");
+      console.log("to add a key, set the env var or run:");
+      for (const provider of missing) {
+        console.log(`  ${envVarNameFor(provider).padEnd(24)} or  uiprobe config set-key ${provider}`);
+      }
     }
     return;
   }
@@ -82,10 +102,4 @@ export async function configCommand(args: string[]): Promise<void> {
 
   usage();
   process.exitCode = 1;
-}
-
-function envVarNameFor(provider: string): string {
-  if (provider === "anthropic") return "ANTHROPIC_API_KEY";
-  if (provider === "openai") return "OPENAI_API_KEY";
-  return `${provider.toUpperCase()}_API_KEY`;
 }

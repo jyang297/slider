@@ -6,6 +6,7 @@ import { chromium, devices, type BrowserContext, type ConsoleMessage } from "pla
 import type { ActiveDeckContext, BrowserRunArtifacts, ReviewRequest, StepArtifact } from "../models.js";
 import type { Recipe } from "../recipes/contract.js";
 import { runRecipeJourney } from "../recipes/interpreter.js";
+import { setupInteractiveSession } from "./interactive.js";
 
 const MOBILE_DEVICE = devices["iPhone 13"];
 
@@ -16,9 +17,11 @@ async function runViewport(args: {
   outputDir: string;
   viewportName: "desktop" | "mobile";
   tracePath: string | null;
+  deckRoot: string;
 }): Promise<{ steps: StepArtifact[]; missingSignals: string[] }> {
-  const { request, deck, recipe, outputDir, viewportName, tracePath } = args;
-  const browser = await chromium.launch({ headless: true });
+  const { request, deck, recipe, outputDir, viewportName, tracePath, deckRoot } = args;
+  const headless = !request.headed;
+  const browser = await chromium.launch({ headless });
   const context: BrowserContext =
     viewportName === "mobile"
       ? await browser.newContext({ ...MOBILE_DEVICE })
@@ -47,23 +50,33 @@ async function runViewport(args: {
     await page.goto(request.target, { waitUntil: "load" });
     await page.waitForTimeout(100);
 
-    const result = await runRecipeJourney({
-      page,
-      recipe,
-      journeyName: request.journey,
-      deck,
-      viewportName,
-      outputDir,
-      consoleEvents,
-      getRequestCount: () => requestCount,
-      getFailedRequestCount: () => failedRequestCount,
-    });
+    const interactive =
+      request.interactive
+        ? await setupInteractiveSession({ page, recipe, deck, deckRoot, viewportName })
+        : null;
 
-    if (tracePath) {
-      await context.tracing.stop({ path: tracePath });
+    try {
+      const result = await runRecipeJourney({
+        page,
+        recipe,
+        journeyName: request.journey,
+        deck,
+        viewportName,
+        outputDir,
+        consoleEvents,
+        getRequestCount: () => requestCount,
+        getFailedRequestCount: () => failedRequestCount,
+        onSnapshotComplete: interactive?.onSnapshotComplete,
+      });
+
+      if (tracePath) {
+        await context.tracing.stop({ path: tracePath });
+      }
+
+      return { steps: result.steps, missingSignals: result.missingSignals };
+    } finally {
+      if (interactive) await interactive.dispose();
     }
-
-    return { steps: result.steps, missingSignals: result.missingSignals };
   } finally {
     await context.close();
     await browser.close();
@@ -75,6 +88,7 @@ export async function runPlaywrightReview(
   deck: ActiveDeckContext,
   recipe: Recipe,
   outputDir: string,
+  deckRoot: string,
 ): Promise<BrowserRunArtifacts> {
   const resolvedOutputDir = path.resolve(outputDir);
   await mkdir(path.join(resolvedOutputDir, "artifacts", "screenshots"), { recursive: true });
@@ -91,6 +105,7 @@ export async function runPlaywrightReview(
     outputDir: resolvedOutputDir,
     viewportName: "desktop",
     tracePath: traceAbsolutePath,
+    deckRoot,
   });
 
   const mobileRun =
@@ -102,6 +117,7 @@ export async function runPlaywrightReview(
           outputDir: resolvedOutputDir,
           viewportName: "mobile",
           tracePath: null,
+          deckRoot,
         })
       : { steps: [], missingSignals: ["mobile viewport skipped"] };
 
