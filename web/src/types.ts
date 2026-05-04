@@ -99,6 +99,104 @@ export interface UiState {
   } | null;
 }
 
+export interface JudgeResult {
+  query: string;
+  run_dir: string;
+  model: string;
+  guidance_used: Array<{ source: string; value: string }>;
+  judgement: {
+    hit: boolean;
+    severity: string;
+    confidence: number;
+    finding: string;
+    visual_observation: string;
+    interaction_observation: string;
+    state_observation: string;
+    root_cause: string;
+    followups: string[];
+  } | null;
+  raw_response: string;
+  usage: {
+    cache_creation_input_tokens: number;
+    cache_read_input_tokens: number;
+    input_tokens: number;
+    output_tokens: number;
+  } | null;
+  error: string | null;
+}
+
+export interface JudgeApiResponse {
+  result?: JudgeResult;
+  logs: string[];
+  error?: string;
+}
+
+export interface ScenarioListItem {
+  id: string;
+  query: string | null;
+  description: string | null;
+  steps: number;
+  assertions: number;
+  generated_by: string | null;
+  generated_at: string | null;
+  error?: string;
+}
+
+export interface ScenarioRunResult {
+  scenario_id: string;
+  query: string;
+  target: string;
+  status: "pass" | "fail" | "error";
+  steps: Array<{
+    index: number;
+    kind: string;
+    ok: boolean;
+    note: string;
+    duration_ms: number;
+  }>;
+  assertions: Array<{
+    index: number;
+    kind: string;
+    description: string;
+    passed: boolean;
+    detail?: string;
+  }>;
+  error?: string;
+}
+
+export interface ScenarioRunResponse {
+  result?: ScenarioRunResult;
+  logs: string[];
+  error?: string;
+}
+
+export interface CostBucket {
+  count: number;
+  in_tokens: number;
+  out_tokens: number;
+  estimated_usd: number;
+  unpriced_calls: number;
+}
+
+export interface CostLogEntry {
+  ts: string;
+  cmd: string;
+  provider: string;
+  model: string;
+  input_tokens: number;
+  output_tokens: number;
+  estimated_usd: number | null;
+  context: Record<string, unknown>;
+}
+
+export interface CostSummary {
+  log_path: string;
+  windows: Record<"day" | "week" | "month" | "all", CostBucket>;
+  by_model: Array<{ key: string; bucket: CostBucket }>;
+  by_command: Array<{ key: string; bucket: CostBucket }>;
+  recent: CostLogEntry[];
+}
+
 export interface AnnotateTarget {
   name: string;
   kind: "modal" | "bbox";

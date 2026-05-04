@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
-import { patchSlide } from "../../api";
+import { addSlide, deleteSlide, patchSlide } from "../../api";
 import type { SlideDefinition, UiState } from "../../types";
+import SlideTreePicker from "../SlideTreePicker";
 
 interface Props {
   state: UiState;
@@ -68,6 +69,56 @@ function ListEditor({ label, values, onSave }: ListEditorProps): JSX.Element {
 export default function NotesTab({ state, onChange }: Props): JSX.Element {
   const [activeSlideId, setActiveSlideId] = useState<string>(state.slides[0]?.slide_id ?? "");
   const slide: SlideDefinition | undefined = state.slides.find((entry) => entry.slide_id === activeSlideId);
+  const [showAdd, setShowAdd] = useState(false);
+  const [draftId, setDraftId] = useState("");
+  const [draftRoute, setDraftRoute] = useState("");
+  const [draftTitle, setDraftTitle] = useState("");
+  const [draftKind, setDraftKind] = useState<"page" | "modal" | "panel">("page");
+  const [adding, setAdding] = useState(false);
+  const [addError, setAddError] = useState<string | null>(null);
+
+  async function handleAdd(): Promise<void> {
+    const slideId = draftId.trim();
+    const routePattern = draftRoute.trim();
+    if (!slideId || !routePattern || adding) return;
+    setAdding(true);
+    setAddError(null);
+    try {
+      await addSlide({
+        slide_id: slideId,
+        route_pattern: routePattern,
+        title: draftTitle.trim() || undefined,
+        surface_type: draftKind,
+      });
+      await onChange();
+      setActiveSlideId(slideId);
+      setShowAdd(false);
+      setDraftId("");
+      setDraftRoute("");
+      setDraftTitle("");
+      setDraftKind("page");
+    } catch (error) {
+      setAddError(error instanceof Error ? error.message : String(error));
+    } finally {
+      setAdding(false);
+    }
+  }
+
+  async function handleDeleteSlide(): Promise<void> {
+    if (!slide || adding) return;
+    if (!window.confirm(`Delete slide "${slide.slide_id}"? Notes will be lost.`)) return;
+    setAdding(true);
+    try {
+      await deleteSlide(slide.slide_id);
+      await onChange();
+      const next = state.slides.find((entry) => entry.slide_id !== slide.slide_id);
+      if (next) setActiveSlideId(next.slide_id);
+    } catch (error) {
+      setAddError(error instanceof Error ? error.message : String(error));
+    } finally {
+      setAdding(false);
+    }
+  }
 
   async function update(field: "speaker_notes" | "special_checks", values: string[]): Promise<void> {
     if (!slide) return;
@@ -75,27 +126,101 @@ export default function NotesTab({ state, onChange }: Props): JSX.Element {
     await onChange();
   }
 
+  const notesCount = useCallback(
+    (slideId: string) => {
+      const target = state.slides.find((entry) => entry.slide_id === slideId);
+      if (!target) return 0;
+      return target.speaker_notes.length + target.special_checks.length;
+    },
+    [state.slides],
+  );
+
   return (
     <div>
-      <div className="section-title">Slide</div>
-      <select
-        value={activeSlideId}
-        onChange={(event) => setActiveSlideId(event.target.value)}
-        style={{
-          background: "var(--panel)",
-          color: "var(--text)",
-          border: "1px solid var(--border)",
-          borderRadius: 6,
-          padding: 6,
-          marginBottom: 8,
-        }}
-      >
-        {state.slides.map((entry) => (
-          <option key={entry.slide_id} value={entry.slide_id}>
-            {entry.slide_id} — {entry.title}
-          </option>
-        ))}
-      </select>
+      <div className="row between" style={{ marginBottom: 6 }}>
+        <div className="section-title" style={{ margin: 0 }}>Slides ({state.slides.length})</div>
+        <div style={{ display: "flex", gap: 6 }}>
+          {slide && (
+            <button className="ghost" onClick={handleDeleteSlide} disabled={adding}>
+              Delete slide
+            </button>
+          )}
+          <button onClick={() => { setShowAdd((v) => !v); setAddError(null); }}>
+            {showAdd ? "Cancel" : "+ Add slide"}
+          </button>
+        </div>
+      </div>
+      {showAdd && (
+        <div style={{ padding: 12, marginBottom: 12, background: "var(--panel-2)", border: "1px solid var(--border)", borderRadius: 8 }}>
+          <div style={{ fontSize: 11, color: "var(--muted)", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 8 }}>
+            new slide
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+            <label style={{ fontSize: 12 }}>
+              <span style={{ display: "block", color: "var(--muted)", marginBottom: 2 }}>slide_id</span>
+              <input
+                type="text"
+                value={draftId}
+                onChange={(event) => setDraftId(event.target.value)}
+                placeholder="e.g. posts-list"
+              />
+            </label>
+            <label style={{ fontSize: 12 }}>
+              <span style={{ display: "block", color: "var(--muted)", marginBottom: 2 }}>route_pattern</span>
+              <input
+                type="text"
+                value={draftRoute}
+                onChange={(event) => setDraftRoute(event.target.value)}
+                placeholder="e.g. /posts"
+              />
+            </label>
+            <label style={{ fontSize: 12 }}>
+              <span style={{ display: "block", color: "var(--muted)", marginBottom: 2 }}>title (optional)</span>
+              <input
+                type="text"
+                value={draftTitle}
+                onChange={(event) => setDraftTitle(event.target.value)}
+                placeholder="display name"
+              />
+            </label>
+            <label style={{ fontSize: 12 }}>
+              <span style={{ display: "block", color: "var(--muted)", marginBottom: 2 }}>kind</span>
+              <select
+                value={draftKind}
+                onChange={(event) => setDraftKind(event.target.value as "page" | "modal" | "panel")}
+                style={{
+                  background: "var(--panel)",
+                  color: "var(--text)",
+                  border: "1px solid var(--border)",
+                  borderRadius: 6,
+                  padding: 6,
+                  width: "100%",
+                }}
+              >
+                <option value="page">page</option>
+                <option value="modal">modal</option>
+                <option value="panel">panel</option>
+              </select>
+            </label>
+          </div>
+          {addError && <div className="error-banner" style={{ marginTop: 8, marginBottom: 0 }}>{addError}</div>}
+          <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 8 }}>
+            <button
+              className="primary"
+              onClick={handleAdd}
+              disabled={adding || !draftId.trim() || !draftRoute.trim()}
+            >
+              {adding ? "Adding…" : "Add slide"}
+            </button>
+          </div>
+        </div>
+      )}
+      <SlideTreePicker
+        slides={state.slides}
+        selected={activeSlideId}
+        onSelect={setActiveSlideId}
+        notesCount={notesCount}
+      />
 
       {slide && (
         <>

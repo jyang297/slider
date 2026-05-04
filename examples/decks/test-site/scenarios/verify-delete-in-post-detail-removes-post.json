@@ -1,0 +1,102 @@
+{
+  "scenario_id": "verify-delete-in-post-detail-removes-post",
+  "scenario_version": "1",
+  "query": "verify clicking the Delete button in the post-detail confirm modal\n  actually removes the post",
+  "description": "Opens a post from the posts list, triggers the delete confirmation modal, confirms deletion, and verifies the post is removed (detail shows not-found and posts list is visible).",
+  "expectations": [
+    "Post list is reachable and a post can be opened",
+    "Clicking the delete trigger opens a confirmation modal",
+    "Clicking the modal's Delete/confirm button removes the post",
+    "After deletion the post detail shows a not-found state and the posts list is reachable"
+  ],
+  "steps": [
+    {
+      "kind": "click",
+      "uiprobe": "nav-posts"
+    },
+    {
+      "kind": "wait_visible",
+      "uiprobe": "posts-list",
+      "timeout_ms": 3000
+    },
+    {
+      "kind": "wait_visible",
+      "uiprobe": "post-title",
+      "timeout_ms": 3000
+    },
+    {
+      "kind": "snapshot",
+      "label": "posts-list-before"
+    },
+    {
+      "kind": "click",
+      "uiprobe": "post-title"
+    },
+    {
+      "kind": "wait_visible",
+      "uiprobe": "post-delete-trigger",
+      "timeout_ms": 3000
+    },
+    {
+      "kind": "snapshot",
+      "label": "post-detail-open"
+    },
+    {
+      "kind": "click",
+      "uiprobe": "post-delete-trigger"
+    },
+    {
+      "kind": "wait_visible",
+      "uiprobe": "delete-confirm-modal",
+      "timeout_ms": 2000
+    },
+    {
+      "kind": "snapshot",
+      "label": "delete-confirm-open"
+    },
+    {
+      "kind": "click",
+      "uiprobe": "delete-confirm"
+    },
+    {
+      "kind": "wait",
+      "ms": 600
+    },
+    {
+      "kind": "wait_visible",
+      "uiprobe": "post-not-found",
+      "timeout_ms": 3000
+    },
+    {
+      "kind": "snapshot",
+      "label": "after-delete-detail"
+    },
+    {
+      "kind": "click",
+      "uiprobe": "nav-posts"
+    },
+    {
+      "kind": "wait_visible",
+      "uiprobe": "posts-list",
+      "timeout_ms": 3000
+    },
+    {
+      "kind": "snapshot",
+      "label": "posts-list-after-delete"
+    }
+  ],
+  "assertions": [
+    {
+      "kind": "selector_visible",
+      "uiprobe": "post-not-found",
+      "description": "The deleted post's detail shows a 'not found' state (post was removed)"
+    },
+    {
+      "kind": "selector_visible",
+      "uiprobe": "posts-list",
+      "description": "Posts list is visible after deletion (user navigated back to list)"
+    }
+  ],
+  "generated_at": "2026-05-03T23:21:22.951Z",
+  "generated_by": "openai:gpt-5-mini"
+}

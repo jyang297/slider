@@ -20,9 +20,14 @@ import { writeRunOutputs } from "../report/write.js";
 export async function reviewCommand(args: string[]): Promise<void> {
   const raw = parseReviewArgs(args);
   const cwd = process.cwd();
-  const { config, configPath, rootDir } = await loadProjectConfig(cwd);
+  const { config, configPath, rootDir, dotenv } = await loadProjectConfig(cwd);
   if (configPath) {
     console.log(`[uiprobe] using config: ${path.relative(cwd, configPath) || configPath}`);
+  }
+  if (dotenv.loadedFiles.length > 0) {
+    console.log(
+      `[uiprobe] dotenv: loaded ${dotenv.entriesLoaded} entries from ${dotenv.loadedFiles.map((file) => path.relative(cwd, file) || file).join(", ")}`,
+    );
   }
 
   const inPackageDir = rootDir.endsWith("ui-probe");
@@ -69,18 +74,26 @@ export async function reviewCommand(args: string[]): Promise<void> {
   const surfaceNames = currentSurfaceNames(recipe);
   const knownSurfaces = await loadKnownSurfaces(deckRoot, deckContext.deck_id);
   const newSurfaces = newSurfacesAgainst(knownSurfaces, surfaceNames);
-  const surfacePrompt = await maybePromptForNewSurfaces({
-    deck: deckContext,
-    deckRoot,
-    newSurfaces,
-    recipe,
-    target: request.target,
-  });
-  if (surfacePrompt.savedNote) {
-    console.log(`[uiprobe] saved surface note to deck '${deckContext.deck_id}' / slide '${deckContext.slide_id}'.`);
-  }
-  if (newSurfaces.length > 0) {
-    await saveKnownSurfaces(deckRoot, deckContext.deck_id, surfaceNames);
+
+  // Interactive mode lets the in-page overlay collect per-surface notes during
+  // the run. Doing the terminal-prompt + bulk-ack here would silently consume
+  // all the new surfaces before Playwright even launches, leaving the in-page
+  // overlay with nothing to prompt for.
+  let surfacePrompt: { skipped: boolean; savedNote: string | null } = { skipped: false, savedNote: null };
+  if (!request.interactive) {
+    surfacePrompt = await maybePromptForNewSurfaces({
+      deck: deckContext,
+      deckRoot,
+      newSurfaces,
+      recipe,
+      target: request.target,
+    });
+    if (surfacePrompt.savedNote) {
+      console.log(`[uiprobe] saved surface note to deck '${deckContext.deck_id}' / slide '${deckContext.slide_id}'.`);
+    }
+    if (newSurfaces.length > 0) {
+      await saveKnownSurfaces(deckRoot, deckContext.deck_id, surfaceNames);
+    }
   }
 
   const model = await resolveModelSelection(request.modelFlag);
@@ -115,6 +128,22 @@ export async function reviewCommand(args: string[]): Promise<void> {
   console.log(`deck: ${deckId}  recipe: ${recipeId}  journey: ${request.journey}`);
   console.log(`target: ${request.target}`);
   console.log(`focus: ${request.focus.join(", ")}`);
+  if (request.scope) {
+    if (request.scope.surfaces.length === 0) {
+      console.log(
+        `scope: empty — no surfaces resolved from --files/--surface; everything still ran. Pass --files <existing.tsx> with data-uiprobe attrs.`,
+      );
+    } else {
+      const sources: string[] = [];
+      if (request.scope.sourceFiles.length > 0) {
+        sources.push(`files=${request.scope.sourceFiles.map((f) => path.relative(cwd, f)).join(",")}`);
+      }
+      if (request.scope.explicitSurfaces.length > 0) {
+        sources.push(`--surface=${request.scope.explicitSurfaces.join(",")}`);
+      }
+      console.log(`scope: ${request.scope.surfaces.join(", ")}  (from ${sources.join("; ")})`);
+    }
+  }
   console.log(`model: ${activeModel.provider}:${activeModel.model} (source: ${activeModel.source})`);
   if (vlmSkipReason) {
     console.log(`vlm: skipped — ${vlmSkipReason}`);

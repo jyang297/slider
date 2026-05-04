@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import type { ActiveDeckContext, DeckDefinition, SlideDefinition } from "../models.js";
+import { findParentSlide } from "./tree.js";
 
 function routePatternFromTarget(target: string): string {
   const url = new URL(target);
@@ -84,6 +85,11 @@ export async function loadDeckContext(
     throw new Error(`no slide found in deck: ${deckId}`);
   }
 
+  const parent = findParentSlide(slides, slide.slide_id);
+  const parentGuidance = parent
+    ? [...parent.speaker_notes, ...parent.special_checks]
+    : [];
+
   return {
     deck_id: deck.deck_id,
     slide_id: slide.slide_id,
@@ -98,6 +104,9 @@ export async function loadDeckContext(
     known_risks: slide.known_risks,
     session_focus: sessionFocus,
     match_reason: slideMatchReason(slide, routePattern, journey, focus),
+    parent_slide_id: parent?.slide_id ?? null,
+    parent_slide_title: parent?.title ?? null,
+    parent_guidance: parentGuidance,
   };
 }
 

@@ -2,20 +2,31 @@
   "name": "ui-probe",
   "version": "0.1.0",
   "private": true,
-  "description": "Deck-driven UI debugger CLI for community-platform journeys.",
+  "description": "Read-only UI debugger CLI: drives Playwright, runs declared probes, emits agent-readable findings.",
   "type": "module",
   "bin": {
     "uiprobe": "./dist/cli.js"
   },
+  "files": [
+    "dist",
+    "web/dist",
+    "README.md",
+    "AGENTS.md"
+  ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "check": "tsc --noEmit -p tsconfig.json"
+    "build:web": "cd web && npm run build",
+    "build:all": "npm run build && npm run build:web",
+    "check": "tsc --noEmit -p tsconfig.json",
+    "prepublishOnly": "npm run build:all"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.90.0",
+    "js-yaml": "^4.1.1",
     "playwright": "^1.54.0"
   },
   "devDependencies": {
+    "@types/js-yaml": "^4.0.9",
     "@types/node": "^22.15.18",
     "typescript": "^5.8.3"
   }

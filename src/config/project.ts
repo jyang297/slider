@@ -2,6 +2,8 @@ import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
+import { loadDotenvFromRoot, type DotenvLoadResult } from "./dotenv.js";
+
 const CONFIG_FILES = ["uiprobe.config.json"];
 const MAX_WALK_UP = 12;
 
@@ -17,6 +19,7 @@ export interface LoadedProjectConfig {
   config: ProjectConfig;
   configPath: string | null;
   rootDir: string;
+  dotenv: DotenvLoadResult;
 }
 
 async function readJson(filePath: string): Promise<ProjectConfig> {
@@ -31,14 +34,17 @@ export async function loadProjectConfig(cwd: string): Promise<LoadedProjectConfi
       const candidate = path.join(dir, fileName);
       if (existsSync(candidate)) {
         const config = await readJson(candidate);
-        return { config, configPath: candidate, rootDir: dir };
+        const dotenv = await loadDotenvFromRoot(dir);
+        return { config, configPath: candidate, rootDir: dir, dotenv };
       }
     }
     const parent = path.dirname(dir);
     if (parent === dir) break;
     dir = parent;
   }
-  return { config: {}, configPath: null, rootDir: cwd };
+  // No config — still try .env in cwd so users can ramp up without a config file.
+  const dotenv = await loadDotenvFromRoot(cwd);
+  return { config: {}, configPath: null, rootDir: cwd, dotenv };
 }
 
 export function resolveAgainstRoot(rootDir: string, value: string | undefined): string | undefined {

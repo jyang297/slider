@@ -27,12 +27,18 @@ interface ChatCompletionRequest {
   model: string;
   messages: ChatMessage[];
   max_tokens?: number;
+  max_completion_tokens?: number;
   response_format?:
     | { type: "json_object" }
     | {
         type: "json_schema";
         json_schema: { name: string; strict?: boolean; schema: Record<string, unknown> };
       };
+}
+
+function tokenLimitField(modelId: string): "max_tokens" | "max_completion_tokens" {
+  const newApi = /^(gpt-5|gpt-4\.1|o[1-9])(-|$)/i.test(modelId) || /\/gpt-5/.test(modelId) || /\/o[1-9]/.test(modelId);
+  return newApi ? "max_completion_tokens" : "max_tokens";
 }
 
 interface ChatCompletionResponse {
@@ -69,7 +75,6 @@ export function createOpenAICompatibleClient(options: OpenAICompatibleClientOpti
 
       const request: ChatCompletionRequest = {
         model: options.model,
-        max_tokens: 4096,
         messages: [
           { role: "system", content: systemText },
           { role: "user", content: userContent },
@@ -85,6 +90,7 @@ export function createOpenAICompatibleClient(options: OpenAICompatibleClientOpti
             }
           : { type: "json_object" },
       };
+      request[tokenLimitField(options.model)] = 4096;
 
       let response: Response;
       try {

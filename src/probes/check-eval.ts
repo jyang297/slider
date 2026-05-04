@@ -1,10 +1,42 @@
-import type { ActiveDeckContext, Finding, ReviewRequest, StepArtifact } from "../models.js";
+import type { ActiveDeckContext, Finding, ReviewRequest, ReviewScope, StepArtifact } from "../models.js";
 import type { Recipe, RecipeCheck, RecipeMatch, RecipeTemplate } from "../recipes/contract.js";
 import { rulesEngine } from "./engine-rules.js";
 import type { ProbeEngine } from "./call.js";
 import { buildProbeCallInput } from "./prompt.js";
 import { runProbeCall } from "./call.js";
 import type { ProbeCallRecord } from "./contract.js";
+
+function selectorKeyForSignal(recipe: Recipe, signalName: string): string | null {
+  const rule = recipe.signals[signalName];
+  return rule ? rule.selector : null;
+}
+
+function surfaceForSelectorKey(recipe: Recipe, selectorKey: string): string | null {
+  const modal = recipe.tracked_modals.find((entry) => entry.selector === selectorKey);
+  if (modal) return modal.name;
+  const bbox = recipe.tracked_bboxes.find((entry) => entry.selector === selectorKey);
+  if (bbox) return bbox.name;
+  return null;
+}
+
+function checkTouchesScope(check: RecipeCheck, recipe: Recipe, scope: ReviewScope): boolean {
+  const allowed = new Set(scope.surfaces);
+  if (allowed.size === 0) return false;
+  // Match via the check's signal -> selector -> tracked surface name.
+  const signalNames =
+    check.match.kind === "any_step_has_signals_all" ? check.match.signals : [check.match.signal];
+  for (const signalName of signalNames) {
+    if (!signalName) continue;
+    const selectorKey = selectorKeyForSignal(recipe, signalName);
+    if (!selectorKey) continue;
+    const surface = surfaceForSelectorKey(recipe, selectorKey);
+    if (surface && allowed.has(surface)) return true;
+  }
+  // Also accept by check id or focus area name (e.g. --surface upload matches the upload check).
+  if (allowed.has(check.id)) return true;
+  if (check.focus.some((focus) => allowed.has(focus))) return true;
+  return false;
+}
 
 function findingId(prefix: string): string {
   return `${prefix}-${Math.random().toString(16).slice(2, 8)}`;
@@ -52,6 +84,13 @@ function buildDeckContext(deck: ActiveDeckContext, extras: string[] | undefined)
     ...deck.speaker_notes.slice(0, 2),
     ...deck.session_focus.slice(0, 2),
   ];
+  // When this slide is a child (e.g. modal under a page), surface the parent's
+  // notes too so rules-based findings carry the same context the agent sees.
+  if (deck.parent_slide_id && deck.parent_guidance.length > 0) {
+    base.push(
+      ...deck.parent_guidance.slice(0, 2).map((item) => `[parent ${deck.parent_slide_id}] ${item}`),
+    );
+  }
   if (!extras) return base;
   const extraResolved = extras.flatMap((path) => resolveExtraDeckContext(deck, path));
   return [...base, ...extraResolved];
@@ -152,6 +191,7 @@ export async function evaluateChecks(
   for (const check of recipe.checks) {
     const focusOverlap = check.focus.some((f) => request.focus.includes(f));
     if (!focusOverlap) continue;
+    if (request.scope && !checkTouchesScope(check, recipe, request.scope)) continue;
 
     const input = buildProbeCallInput({
       check,

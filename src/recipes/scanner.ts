@@ -36,26 +36,43 @@ async function* walkFiles(root: string): AsyncGenerator<string> {
   }
 }
 
+async function scanSingleFile(filePath: string, accumulator: Map<string, Set<string>>): Promise<void> {
+  const ext = path.extname(filePath).toLowerCase();
+  if (!SCANNED_EXTS.has(ext)) return;
+  let content: string;
+  try {
+    content = await readFile(filePath, "utf-8");
+  } catch {
+    return;
+  }
+  for (const match of content.matchAll(ATTR_RE)) {
+    const name = match[1] ?? match[2] ?? match[3];
+    if (!name) continue;
+    if (!accumulator.has(name)) {
+      accumulator.set(name, new Set());
+    }
+    accumulator.get(name)!.add(filePath);
+  }
+}
+
 export async function scanSourceForSurfaces(roots: string[]): Promise<DiscoveredSurface[]> {
   const found = new Map<string, Set<string>>();
   for (const root of roots) {
     if (!existsSync(root)) continue;
     for await (const file of walkFiles(root)) {
-      let content: string;
-      try {
-        content = await readFile(file, "utf-8");
-      } catch {
-        continue;
-      }
-      for (const match of content.matchAll(ATTR_RE)) {
-        const name = match[1] ?? match[2] ?? match[3];
-        if (!name) continue;
-        if (!found.has(name)) {
-          found.set(name, new Set());
-        }
-        found.get(name)!.add(file);
-      }
+      await scanSingleFile(file, found);
     }
+  }
+  return [...found.entries()]
+    .map(([name, fileSet]) => ({ name, files: [...fileSet].sort() }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+export async function scanFilesForSurfaces(filePaths: string[]): Promise<DiscoveredSurface[]> {
+  const found = new Map<string, Set<string>>();
+  for (const filePath of filePaths) {
+    if (!existsSync(filePath)) continue;
+    await scanSingleFile(filePath, found);
   }
   return [...found.entries()]
     .map(([name, fileSet]) => ({ name, files: [...fileSet].sort() }))

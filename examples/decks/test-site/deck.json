@@ -1,0 +1,9 @@
+{
+  "deck_id": "test-site",
+  "name": "ui-probe",
+  "app_id": "test-site",
+  "goal": "",
+  "global_guidance": [],
+  "style_rules": [],
+  "interaction_principles": []
+}

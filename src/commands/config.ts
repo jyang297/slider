@@ -1,4 +1,5 @@
 import { stdin } from "node:process";
+import { loadProjectConfig } from "../config/project.js";
 import {
   envVarNameFor,
   listConfiguredProviders,
@@ -39,9 +40,20 @@ export async function configCommand(args: string[]): Promise<void> {
   }
 
   if (sub === "doctor") {
+    const project = await loadProjectConfig(process.cwd());
     const model = await resolveModelSelection(null);
     console.log(`config dir: ${userConfigDir()}`);
     console.log(`active model: ${model.provider}:${model.model} (source: ${model.source})`);
+    if (project.configPath) {
+      console.log(`project config: ${project.configPath}`);
+    } else {
+      console.log(`project config: (none — using built-in defaults)`);
+    }
+    if (project.dotenv.loadedFiles.length > 0) {
+      console.log(
+        `dotenv: loaded ${project.dotenv.entriesLoaded} entries from ${project.dotenv.loadedFiles.join(", ")}`,
+      );
+    }
     console.log("");
     console.log("configured keys:");
     const configured = await listConfiguredProviders();

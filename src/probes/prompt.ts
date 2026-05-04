@@ -55,6 +55,11 @@ export function buildProbeCallInput(args: {
       expected_outcome: deck.expected_outcome,
       guidance: baseGuidance,
       extra_guidance: extraGuidance,
+      parent_slide_id: deck.parent_slide_id,
+      parent_slide_title: deck.parent_slide_title,
+      // Cap to 4 entries to keep the system prompt tight; the agent doesn't
+      // need to see every page note when judging a child surface.
+      parent_guidance: deck.parent_guidance.slice(0, 4),
     },
     recipe: {
       recipe_id: recipe.recipe_id,

@@ -1,56 +1,374 @@
-# ui-probe
+# uiprobe
 
-TypeScript-first UI debugger. Drives a target UI with Playwright, runs the
-declared probes (visual, modal, upload, mobile), and emits an agent-readable
-report plus per-probe artifacts.
+A UI debugger for web apps that runs a controlled browser, captures evidence, and
+emits findings — for humans _and_ coding agents to read. You author a small JSON
+playbook (a _recipe_) describing what to look for; uiprobe drives the browser, runs
+checks, and produces a structured report.
 
-## Current scope
+uiprobe is **read-only on your source code**. It observes and reports. The calling
+agent (or you) own all code edits.
 
-- deck-driven slide resolution
-- session-focus injection
-- Playwright-backed `create-post` journey
-- desktop + mobile capture
-- agent-readable outputs: `report.json`, `report.md`, `artifacts/index.json`
-- local fixture for deterministic runs
+---
 
-## Quick start
+## Mental model — the four words you'll see everywhere
 
-```bash
+It helps to keep these straight:
+
+| Term        | What it is                                                                                                                                                                | Where it lives                                                                                             | Who edits it                                                                     |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| **Recipe**  | The technical playbook: target URL, selectors, signals, journey steps, checks. The shape of the run.                                                                      | `recipes/<id>/recipe.json`                                                                                 | You / the agent (when adding new checks)                                         |
+| **Deck**    | A folder of human guidance for a recipe: deck-wide rules, plus per-page notes. The agent reads these to give findings context.                                            | `decks/<id>/deck.json` + `slides.json`                                                                     | Mostly you (the human); the agent appends to slide notes during interactive runs |
+| **Slide**   | One specific UI surface inside a deck — a page, a modal, a panel. Each has its own notes / expectations.                                                                  | `decks/<id>/slides.json` (one entry per slide)                                                             | You (via Notes tab) or the agent (interactive mode)                              |
+| **Surface** | A named element the recipe tracks: a tracked modal, a tracked bbox, or a focus area like "upload". Surfaces show up in findings, in the graph, in the annotation gallery. | Derived from `recipe.tracked_modals`, `tracked_bboxes`, and `data-uiprobe="..."` attributes in your source | The recipe author + the source scanner (auto)                                    |
+
+Plus a few smaller terms:
+
+- **Journey** — a sequence of steps the recipe runs (click, upload, wait, snapshot).
+- **Step** — one action plus a captured snapshot at known points.
+- **Snapshot** — a captured moment: screenshot + DOM + observed signals + element bboxes.
+- **Signal** — a boolean computed from the live page (`modal_visible`, `submit_button_enabled`, `hero_heading_misaligned`).
+- **Check** — a hypothesis the recipe wants verified (e.g. _"submit shouldn't be enabled while uploading"_). A check fires if its match condition holds; firing produces a _finding_.
+- **Finding** — what the user sees: severity, title, prose, screenshots, suggested fix.
+- **Probe (verb)** — one execution of a recipe against a target.
+
+The data flow:
+
+```
+   uiprobe.config.json  →  recipe.json (target URL)  →  Playwright drives browser
+                            ↓
+                          journey runs, snapshots captured
+                            ↓
+                          checks evaluated against snapshots
+                            ↓
+                          findings → report.md, report.json, artifacts/
+```
+
+---
+
+## Install
+
+**One-time setup** (uiprobe itself, in this repo):
+
+```sh
 npm install
 npx playwright install chromium
 npm run build
-
-node dist/cli.js review \
-  --target "file://$PWD/fixtures/community-platform.html" \
-  --journey create-post \
-  --focus modal,upload,mobile \
-  --deck community-platform-core \
-  --session-focus "Pay extra attention to the composer modal on mobile."
+cd web && npm install && npm run build && cd ..
+npm link             # makes `uiprobe` available globally on your machine
 ```
 
-Artifacts land in `.uiprobe/runs/latest/`.
+After `npm link`, `uiprobe --help` works from any directory. Your target projects don't need uiprobe as a dependency — they just need `uiprobe.config.json` + `recipes/` + `decks/` (which `uiprobe init` creates for them).
 
-## Local lab page
+**Future distribution path:** `npm publish` (under a chosen package name) so consumers can `npm install -g <name>` instead of cloning + linking. The `package.json` `files` field is already set; the `prepublishOnly` script auto-builds the web bundle. Nothing else is required to publish.
 
-Deterministic test page with one intentional bad heading, one working modal
-trigger, and one broken trigger:
+---
 
-```bash
-node dist/cli.js review \
-  --target "file://$PWD/test-site/index.html" \
-  --journey create-post \
-  --focus visual,modal,upload,mobile \
-  --deck ui-debugger-lab \
-  --session-focus "Prioritize the bad heading and the broken modal button." \
-  --output .uiprobe/runs/test-lab
+## Configure
+
+Create `uiprobe.config.json` at your project root (or run `uiprobe use <deck-id>` to do it):
+
+```jsonc
+{
+  "deck": "my-deck",
+  "recipe": "my-deck",
+  "decks_root": "decks",
+  "recipes_root": "recipes",
+  "source_root": "app",
+}
 ```
 
-## Docs
+API keys go in `.env` (gitignored) at the same dir:
 
-- [docs/ui-debugger-product-overview.md](docs/ui-debugger-product-overview.md) — what the tool is and who it's for
-- [docs/ui-debugger-day1-spec.md](docs/ui-debugger-day1-spec.md) — Day 1 scope
-- [docs/ui-debugger-architecture.md](docs/ui-debugger-architecture.md) — package layout
-- [docs/ui-debugger-contracts.md](docs/ui-debugger-contracts.md) — agent-readable input/output contracts
-- [docs/ui-debugger-deck.md](docs/ui-debugger-deck.md) — deck + slide + session-focus model
-- [docs/ui-debugger-implementation-plan.md](docs/ui-debugger-implementation-plan.md) — first implementation sequence
-- [docs/ui-debugger-try-it.md](docs/ui-debugger-try-it.md) — first internal trial flow
+```
+ANTHROPIC_API_KEY=sk-ant-...
+# or
+OPENAI_API_KEY=sk-proj-...
+# or
+OPENROUTER_API_KEY=sk-or-v1-...
+```
+
+Verify with `uiprobe config doctor` — it should print which keys it found.
+
+---
+
+## Run
+
+Two front doors:
+
+### CLI (fast, agent-friendly)
+
+```sh
+uiprobe review                # uses the deck/recipe from config
+uiprobe review my-deck         # positional override
+uiprobe review --interactive   # headed Chromium + in-page overlay prompts
+uiprobe review --files app/components/Modal.tsx   # scope to one component
+```
+
+Outputs land in `.uiprobe/runs/latest/`:
+
+- `report.md` — humans read this
+- `report.json` — agents read this
+- `artifacts/screenshots/*.png`, `artifacts/dom/*.html`, `artifacts/probes/<check>/call.json`
+
+### Web UI (post-run review for humans)
+
+```sh
+uiprobe ui                     # serves http://localhost:4321
+```
+
+One page, no tabs. Findings as cards grouped under `Fix first / Triage / Optional`. Each card has the screenshot, the model's prose, and an inline "Add note" editor that writes guidance back into `slides.json`. Run probe button at the top streams logs + reloads when done.
+
+---
+
+## Adopting uiprobe in your project
+
+Two commands to first useful run:
+
+### 1. Tag your DOM
+
+Add `data-uiprobe="some-name"` to elements uiprobe should know about. Stable, kebab-case names — describe what the element _is_, not what it does (`hero-heading`, not `main-h1`).
+
+```tsx
+<button data-uiprobe="composer-trigger" onClick={open}>Open composer</button>
+<div data-uiprobe="composer-modal" role="dialog">…</div>
+<input data-uiprobe="file-input" type="file" />
+```
+
+The source scanner picks these up automatically — you don't have to maintain a list anywhere.
+
+### 2. `uiprobe init`
+
+```sh
+cd your-project
+uiprobe init
+```
+
+A 30-second wizard that:
+
+- detects your framework (Next.js / Remix / Vite / etc.) from `package.json`
+- detects your source root (`app/` → `src/` → `pages/`)
+- slugifies the project id
+- scans your source so you can see how many `data-uiprobe` surfaces are already there
+- writes `uiprobe.config.json`, `recipes/<id>/recipe.json`, `decks/<id>/deck.json`, `decks/<id>/slides.json`
+
+The generated recipe is intentionally **minimal**: one `default` journey that just navigates and snapshots, zero checks. That's enough to run.
+
+```sh
+uiprobe review                # navigates to your dev server, captures a screenshot
+```
+
+You're done. Findings can be added later when you have repeatable checks worth enforcing — see [Two ways to test](#two-ways-to-test) below.
+
+Flags:
+
+```sh
+uiprobe init --yes                    # accept all defaults non-interactively
+uiprobe init --target http://app.test --source web --id my-app
+uiprobe init --force                  # overwrite existing files
+```
+
+---
+
+## Two ways to test
+
+uiprobe has two distinct testing flows. Pick the one that fits the situation.
+
+### `uiprobe review` — formal, repeatable checks
+
+Recipe-driven. You author `journeys` and `checks` once; every `uiprobe review` walks the same journey and evaluates the same checks. Findings appear if a check's match condition holds.
+
+Best for: regression testing in CI, or whenever you want a stable list of "things that should keep being true." Authoring cost: medium (you write JSON for each check). Pays off when you re-run a lot.
+
+### `uiprobe ask` — ad-hoc, scenario-driven
+
+Question-driven. You write a natural-language query; the configured model generates a structured plan; uiprobe runs it; reports pass/fail per assertion.
+
+```sh
+uiprobe ask "verify that pressing Escape closes the composer modal"
+uiprobe ask "try uploading a 1300x5000 image — does it accept it?"
+uiprobe ask "what happens when I click submit before typing anything?"
+```
+
+The generated plan saves to `decks/<id>/scenarios/<slug>.json` — hand-editable, re-runnable:
+
+```sh
+$EDITOR decks/<id>/scenarios/<slug>.json    # tweak as needed
+uiprobe ask --scenario <slug>                # re-run, no model call
+```
+
+Best for: exploratory testing, edge cases, "I'm not sure how this should behave but let's find out." Authoring cost: zero (LLM does it). Per-run cost: a small model call.
+
+You don't need to write any `checks` in your recipe to use `uiprobe ask`. It works with the minimal recipe `init` produces.
+
+---
+
+## Modes
+
+| Mode               | Flag                                          | What you see                                                                                                                                                                            |
+| ------------------ | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Headless (default) | (none)                                        | Nothing — Playwright runs invisibly. Fast.                                                                                                                                              |
+| Headed             | `--headed`                                    | Real Chromium window opens, runs the journey at full speed, closes.                                                                                                                     |
+| Interactive        | `--interactive`                               | Headed + an in-page overlay pops up at each unack'd surface during the journey. You type a sentence; the journey resumes. The overlay is anchored beside the element being asked about. |
+| Scoped             | `--files <a.tsx,b.tsx>` or `--surface <name>` | Run only checks whose surfaces are touched by those files / names. Useful when the agent edited one component and wants only related findings.                                          |
+
+Combine: `uiprobe review --interactive --files app/components/Modal.tsx`.
+
+---
+
+## VLM checks
+
+Some checks require a model to judge ("does this hero region look polished or generic?"). Mark a check `requires: "vlm"` and add `vlm_prompt: "..."` in the recipe. Configure a model:
+
+```sh
+uiprobe config set-model openai:gpt-5-mini       # or openai:gpt-4o-mini, anthropic:claude-opus-4-7, openrouter:openai/gpt-4o-mini, etc.
+```
+
+Or pass `--model openai:gpt-5-mini` per run. Supported providers: `anthropic`, `openai`, `openrouter`. The OpenRouter route gives you Gemini, DeepSeek, Llama Vision, etc. with one key.
+
+Check whether VLM is wired:
+
+```sh
+uiprobe review --recipe my-deck-vlm
+# stdout: model: openai:gpt-5-mini (source: cli)
+# (NOT "vlm: skipped — ...")
+jq '{engine, in:.usage.input_tokens, out:.usage.output_tokens}' .uiprobe/runs/latest/artifacts/probes/<vlm-check>/call.json
+# engine: "vlm:openai" (not "vlm:noop")
+# tokens > 0
+```
+
+---
+
+## Read-only contract
+
+uiprobe writes only to:
+
+- `<repo>/.uiprobe/<run-id>/` — run artifacts (screenshots, reports, traces)
+- `<repo>/decks/<id>/` — guidance JSON (slides.json, .known-surfaces.json)
+- `~/.uiprobe/` — your config + credentials
+- `$TMPDIR/` — Playwright fixtures
+
+It **never** writes to `app/`, `src/`, recipe files, or any other source. Code edits are the agent's job (or yours). When you run `uiprobe review`, treat its output as input to your next code-edit decision — not as something that has already mutated the codebase.
+
+---
+
+## Troubleshooting
+
+| Symptom                                                        | Cause / fix                                                                                                                                                                   |
+| -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `vlm: skipped — no <provider> API key configured`              | Set the key in `.env` (e.g. `OPENAI_API_KEY=...`) or run `uiprobe config set-key <provider>`. Confirm with `uiprobe config doctor`.                                           |
+| `vlm: skipped — provider 'X' not wired for VLM`                | Use one of `anthropic`, `openai`, `openrouter`. Other providers aren't built.                                                                                                 |
+| `recipe '<id>' targets '/foo' but no matching file exists`     | The recipe's `targets[0]` is a relative path that doesn't resolve under `<rootDir>` or `<rootDir>/test-site`. Either fix the path, or pass `--target http://your.dev.server`. |
+| Interactive mode flashes the browser and exits with no prompts | All surfaces are already ack'd. Run `uiprobe deck reset <deck-id> --surfaces-only` (or click "Reset acks" in the web UI top bar).                                             |
+| `npx uiprobe` fails with `404 Not Found`                       | You're not running from the repo root, or `npm link` wasn't run. After `npm link` you can use `uiprobe` directly from any directory.                                          |
+| Web UI shows old deck after `uiprobe use <other>`              | Should auto-refresh on next API call (config is read per request). If not, hard-refresh the browser page.                                                                     |
+
+---
+
+## Commands cheatsheet
+
+```sh
+# Setup (per project)
+uiprobe init                                        # wizard: writes config + recipe + deck
+uiprobe init --yes                                  # non-interactive, accept all defaults
+uiprobe init --target <url> --source <dir>          # explicit overrides
+uiprobe use <deck-id>                               # switch default deck/recipe later
+
+# Run formal checks
+uiprobe review                                      # config defaults
+uiprobe review <deck-id>                            # one-shot deck override
+uiprobe review --interactive                        # headed + in-page prompts
+uiprobe review --files <a.tsx>                      # scope to one component
+uiprobe review --model <provider>:<model>           # one-shot model override
+
+# Ad-hoc scenario tests (no recipe edits needed)
+uiprobe ask "<natural language query>"              # generate, save, run
+uiprobe ask "<query>" --dry-run                     # generate + save, don't run
+uiprobe ask --scenario <slug>                       # re-run a saved (possibly edited) plan
+uiprobe ask --list                                   # list saved scenarios
+
+# Web dashboard
+uiprobe ui                                          # http://localhost:4321
+
+# Maintenance
+uiprobe deck reset <deck-id>                        # wipe accumulated guidance
+uiprobe deck reset <deck-id> --surfaces-only        # just .known-surfaces.json
+uiprobe deck reset <deck-id> --notes-only           # just speaker_notes
+
+# Config
+uiprobe config doctor                               # keys / model / dotenv state
+uiprobe config set-model <provider>:<model>         # persist default model
+uiprobe config set-key <provider>                   # store API key (reads stdin)
+```
+
+---
+
+## Graduating to formal checks
+
+The minimal recipe written by `uiprobe init` has zero `checks` — that's intentional. As you find recurring issues, you add checks to enforce them. The full anatomy of a check:
+
+<details>
+<summary>Click to expand a fully-loaded recipe with one check</summary>
+
+```jsonc
+{
+  "recipe_id": "my-deck",
+  "recipe_version": "1",
+  "targets": ["http://localhost:3000"],
+  "source": { "scan": ["app", "src"] },
+  "selectors": {},
+  "signals": {
+    "modal_visible": { "kind": "visible", "selector": "composer_modal" }
+  },
+  "tracked_modals": [
+    { "name": "composer-modal", "selector": "composer_modal" }
+  ],
+  "tracked_bboxes": [],
+  "journeys": {
+    "create-post": {
+      "steps": [
+        { "kind": "click", "selector": "composer_trigger" },
+        { "kind": "wait", "ms": 200 },
+        { "kind": "snapshot", "label": "modal-open", "action": "click composer trigger" }
+      ]
+    }
+  },
+  "checks": [
+    {
+      "id": "modal",
+      "task_description": "Did the composer modal open after clicking the trigger?",
+      "focus": ["modal"],
+      "match": { "kind": "no_step_has_signal", "signal": "modal_visible" },
+      "evidence": "all_steps",
+      "severity": "high",
+      "confidence": 0.92,
+      "title": "Composer modal didn't open",
+      "finding": "The trigger was clicked but no modal appeared.",
+      "visual_observation": "No modal-visible signal in any captured snapshot.",
+      "interaction_observation": "Trigger fired but state didn't change.",
+      "state_observation": "Modal element absent from DOM after click.",
+      "root_cause": "interaction_flow",
+      "followups": [
+        "Verify the click handler actually opens the modal.",
+        "Add a stable visibility signal."
+      ]
+    }
+  ]
+}
+```
+
+The journey clicks the trigger; the check fires if `modal_visible` never holds across captured steps. Selectors like `composer_trigger` resolve via `recipe.selectors[key]` (explicit) or are auto-derived from `data-uiprobe="composer-trigger"` in source.
+
+</details>
+
+If you don't have a stable repeating regression to enforce yet — skip this. Use `uiprobe ask` for the exploratory phase and add formal checks only when a pattern proves itself.
+
+---
+
+## See also
+
+- [`AGENTS.md`](./AGENTS.md) — how a coding agent should use uiprobe in a project
+- [`docs/live-coupled-runner.md`](docs/live-coupled-runner.md) — design notes for the interactive mode
+
+## License
+
+MIT

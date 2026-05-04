@@ -98,28 +98,33 @@ export async function runPlaywrightReview(
   const traceRelativePath = path.join("artifacts", "trace", "desktop-trace.zip");
   const traceAbsolutePath = path.join(resolvedOutputDir, traceRelativePath);
 
-  const desktopRun = await runViewport({
-    request,
-    deck,
-    recipe,
-    outputDir: resolvedOutputDir,
-    viewportName: "desktop",
-    tracePath: traceAbsolutePath,
-    deckRoot,
-  });
+  const includeDesktop = request.viewportMode !== "mobile_only";
+  const includeMobile =
+    request.viewportMode === "desktop_and_mobile" || request.viewportMode === "mobile_only";
 
-  const mobileRun =
-    request.viewportMode === "desktop_and_mobile"
-      ? await runViewport({
-          request,
-          deck,
-          recipe,
-          outputDir: resolvedOutputDir,
-          viewportName: "mobile",
-          tracePath: null,
-          deckRoot,
-        })
-      : { steps: [], missingSignals: ["mobile viewport skipped"] };
+  const desktopRun = includeDesktop
+    ? await runViewport({
+        request,
+        deck,
+        recipe,
+        outputDir: resolvedOutputDir,
+        viewportName: "desktop",
+        tracePath: traceAbsolutePath,
+        deckRoot,
+      })
+    : { steps: [], missingSignals: ["desktop viewport skipped"] };
+
+  const mobileRun = includeMobile
+    ? await runViewport({
+        request,
+        deck,
+        recipe,
+        outputDir: resolvedOutputDir,
+        viewportName: "mobile",
+        tracePath: includeDesktop ? null : traceAbsolutePath,
+        deckRoot,
+      })
+    : { steps: [], missingSignals: ["mobile viewport skipped (pass --mobile to include)"] };
 
   return {
     steps: [...desktopRun.steps, ...mobileRun.steps],

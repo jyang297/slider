@@ -26,7 +26,7 @@ interface SetupArgs {
 const PAGE_FUNCTION_NAME = "__uiprobe_submitNote";
 
 const PAGE_OVERLAY_SCRIPT = `
-function __uiprobe_showOverlay(args) {
+window.__uiprobe_showOverlay = function(args) {
   const { id, name, kind, selectors, hint } = args;
 
   // Find a matching element to highlight (best-effort).
@@ -130,7 +130,7 @@ function __uiprobe_showOverlay(args) {
   skipBtn.addEventListener("click", () => submit(null));
   document.addEventListener("keydown", onKey);
   textarea.focus();
-}
+};
 `;
 
 interface ResolveEntry {
@@ -165,9 +165,14 @@ export async function setupInteractiveSession(args: SetupArgs): Promise<Interact
     }
   });
 
-  await page.addInitScript(PAGE_OVERLAY_SCRIPT);
-  // Re-add for the already-loaded page (initScript runs only on new contexts).
+  await page.addInitScript({ content: PAGE_OVERLAY_SCRIPT });
+  // Re-add for the already-loaded page (initScript runs only on new navigations).
   await page.evaluate(PAGE_OVERLAY_SCRIPT);
+
+  // Forward page console errors so silent failures aren't silent.
+  page.on("pageerror", (error) => {
+    console.error(`[uiprobe] interactive page error: ${error.message}`);
+  });
 
   page.on("close", () => {
     disposed = true;
@@ -230,11 +235,17 @@ export async function setupInteractiveSession(args: SetupArgs): Promise<Interact
     for (const name of snapshot.visibleSurfaces) {
       if (known.has(name)) continue;
       if (disposed) return;
+      console.error(`[uiprobe] interactive: prompting for surface '${name}' (step ${snapshot.stepId})`);
       try {
         const note = await promptForSurface(name);
         if (note) await persist(name, note);
       } catch (error) {
-        // page closed mid-prompt; abort silently.
+        // The most common cause is the page being closed mid-prompt. Anything
+        // else (selector not matchable, exposeFunction lost, etc.) we surface
+        // so failures aren't silent.
+        if (disposed) return;
+        const message = error instanceof Error ? error.message : String(error);
+        console.error(`[uiprobe] interactive prompt failed for '${name}': ${message}`);
         return;
       }
       await ack(name);

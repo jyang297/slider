@@ -1,0 +1,98 @@
+[
+  {
+    "slide_id": "main",
+    "deck_id": "test-site",
+    "surface_type": "page",
+    "route_pattern": "/",
+    "surface_id": "main",
+    "title": "ui-probe · main",
+    "expected_outcome": "",
+    "journey_refs": [
+      "default"
+    ],
+    "target_elements": [],
+    "speaker_notes": [
+      "The hero heading must always sit inside the readable content column, never overflowing left or right.",
+      "The page should feel polished and well-spaced — no element should appear cropped at any viewport.",
+      "Hero heading uses max-width without horizontal transforms — never reintroduce a fixed width + translateX combination that pushes it outside the content column."
+    ],
+    "special_checks": [],
+    "recent_changes": [],
+    "known_risks": []
+  },
+  {
+    "slide_id": "posts-list",
+    "deck_id": "test-site",
+    "surface_type": "page",
+    "route_pattern": "/posts",
+    "surface_id": "posts-list",
+    "title": "All posts",
+    "expected_outcome": "",
+    "journey_refs": [],
+    "target_elements": [],
+    "speaker_notes": [],
+    "special_checks": [],
+    "recent_changes": [],
+    "known_risks": []
+  },
+  {
+    "slide_id": "post-detail",
+    "deck_id": "test-site",
+    "surface_type": "page",
+    "route_pattern": "/posts/:id",
+    "surface_id": "post-detail",
+    "title": "Post detail",
+    "expected_outcome": "",
+    "journey_refs": [],
+    "target_elements": [],
+    "speaker_notes": [],
+    "special_checks": [],
+    "recent_changes": [],
+    "known_risks": []
+  },
+  {
+    "slide_id": "settings",
+    "deck_id": "test-site",
+    "surface_type": "page",
+    "route_pattern": "/settings",
+    "surface_id": "settings",
+    "title": "Settings",
+    "expected_outcome": "",
+    "journey_refs": [],
+    "target_elements": [],
+    "speaker_notes": [],
+    "special_checks": [],
+    "recent_changes": [],
+    "known_risks": []
+  },
+  {
+    "slide_id": "composer-modal-slide",
+    "deck_id": "test-site",
+    "surface_type": "modal",
+    "route_pattern": "/",
+    "surface_id": "composer-modal-slide",
+    "title": "Composer modal",
+    "expected_outcome": "",
+    "journey_refs": [],
+    "target_elements": [],
+    "speaker_notes": [],
+    "special_checks": [],
+    "recent_changes": [],
+    "known_risks": []
+  },
+  {
+    "slide_id": "delete-confirm-slide",
+    "deck_id": "test-site",
+    "surface_type": "modal",
+    "route_pattern": "/posts/:id",
+    "surface_id": "delete-confirm-slide",
+    "title": "Delete confirmation modal",
+    "expected_outcome": "",
+    "journey_refs": [],
+    "target_elements": [],
+    "speaker_notes": [],
+    "special_checks": [],
+    "recent_changes": [],
+    "known_risks": []
+  }
+]

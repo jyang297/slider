@@ -24,6 +24,16 @@ export interface ReviewRequest {
   modelFlag: string | null;
   headed: boolean;
   interactive: boolean;
+  scope: ReviewScope | null;
+}
+
+export interface ReviewScope {
+  // Final, ready-to-filter set of surface names. Empty set means "no checks
+  // matched scope" — caller should treat that as a noop with a warning.
+  surfaces: string[];
+  // Where the scope came from (for stdout / report visibility).
+  sourceFiles: string[];
+  explicitSurfaces: string[];
 }
 
 export interface DeckDefinition {
@@ -66,6 +76,9 @@ export interface ActiveDeckContext {
   known_risks: string[];
   session_focus: string[];
   match_reason: string;
+  parent_slide_id: string | null;
+  parent_slide_title: string | null;
+  parent_guidance: string[];
 }
 
 export interface StepArtifact {

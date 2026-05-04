@@ -1,7 +1,7 @@
 {
-  "deck": "uiprobe-nextjs-lab",
-  "recipe": "uiprobe-nextjs-lab",
-  "decks_root": "decks",
-  "recipes_root": "recipes",
-  "source_root": "test-site-nextjs/app"
+  "deck": "test-site",
+  "recipe": "test-site",
+  "decks_root": "examples/decks",
+  "recipes_root": "examples/recipes",
+  "source_root": "examples/test-site/app"
 }

@@ -3,8 +3,9 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { promisify } from "node:util";
 
-import type { RecentChange, ReviewRequest } from "../models.js";
+import type { RecentChange, ReviewRequest, ReviewScope } from "../models.js";
 import type { Recipe } from "../recipes/contract.js";
+import { scanFilesForSurfaces } from "../recipes/scanner.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -22,6 +23,8 @@ export interface RawReviewArgs {
   modelFlag: string | null;
   headed: boolean;
   interactive: boolean;
+  scopeFiles: string[];
+  scopeSurfaces: string[];
   positional: string[];
 }
 
@@ -82,6 +85,24 @@ export function parseReviewArgs(args: string[]): RawReviewArgs {
   const interactive = hasFlag(args, "--interactive");
   const headed = interactive || hasFlag(args, "--headed");
 
+  const filesFlag = takeFlag(args, "--files");
+  const scopeFiles = filesFlag
+    ? filesFlag.split(",").map((entry) => entry.trim()).filter(Boolean)
+    : [];
+
+  // Mobile evaluation is opt-in (default: desktop only — half the wall-clock).
+  // Triggers: --mobile flag, or explicit --viewport-mode desktop_and_mobile|mobile_only.
+  const explicitMode = takeFlag(args, "--viewport-mode");
+  const wantMobile = hasFlag(args, "--mobile");
+  let viewportMode: string;
+  if (explicitMode) {
+    viewportMode = explicitMode;
+  } else if (wantMobile) {
+    viewportMode = "desktop_and_mobile";
+  } else {
+    viewportMode = "desktop";
+  }
+
   return {
     target: takeFlag(args, "--target") ?? null,
     journey: takeFlag(args, "--journey") ?? null,
@@ -90,12 +111,14 @@ export function parseReviewArgs(args: string[]): RawReviewArgs {
     recipeId: takeFlag(args, "--recipe") ?? null,
     sessionFocus: collectMulti(args, "--session-focus"),
     outputDir: takeFlag(args, "--output") ?? null,
-    viewportMode: takeFlag(args, "--viewport-mode") ?? "desktop_and_mobile",
+    viewportMode,
     changeSummaryFlag: takeFlag(args, "--change-summary") ?? null,
     sinceRef: takeFlag(args, "--since") ?? null,
     modelFlag: takeFlag(args, "--model") ?? null,
     headed,
     interactive,
+    scopeFiles,
+    scopeSurfaces: collectMulti(args, "--surface"),
     positional: collectPositional(args),
   };
 }
@@ -213,6 +236,8 @@ export async function resolveReviewRequest(
     }
   }
 
+  const scope = await resolveScope(raw, opts.cwd);
+
   return {
     target,
     journey,
@@ -226,5 +251,27 @@ export async function resolveReviewRequest(
     modelFlag: raw.modelFlag,
     headed: raw.headed,
     interactive: raw.interactive,
+    scope,
+  };
+}
+
+async function resolveScope(raw: RawReviewArgs, cwd: string): Promise<ReviewScope | null> {
+  if (raw.scopeFiles.length === 0 && raw.scopeSurfaces.length === 0) {
+    return null;
+  }
+  const surfaceSet = new Set<string>(raw.scopeSurfaces);
+  const resolvedFiles: string[] = [];
+  if (raw.scopeFiles.length > 0) {
+    const absolute = raw.scopeFiles.map((file) => path.resolve(cwd, file));
+    const discovered = await scanFilesForSurfaces(absolute);
+    for (const item of discovered) {
+      surfaceSet.add(item.name);
+    }
+    resolvedFiles.push(...absolute);
+  }
+  return {
+    surfaces: [...surfaceSet].sort(),
+    sourceFiles: resolvedFiles,
+    explicitSurfaces: [...raw.scopeSurfaces],
   };
 }

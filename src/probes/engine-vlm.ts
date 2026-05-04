@@ -1,3 +1,4 @@
+import { recordVlmUsage } from "../config/cost.js";
 import type { ProbeEngine } from "./call.js";
 import type { VLMClient } from "./vlm/client.js";
 
@@ -16,6 +17,13 @@ export function createVLMEngine(options: VLMEngineOptions): ProbeEngine {
     version: options.client.model,
     evaluate: async (input, check, steps, _deck) => {
       const result = await options.client.analyze({ input, check, outputDir: options.outputDir });
+      await recordVlmUsage({
+        cmd: "review:vlm",
+        provider: options.client.name,
+        model: options.client.model,
+        usage: result.usage,
+        context: { check_id: check.id },
+      });
       if (!result.judgement) {
         return { hit: false, matchedStepId: null, finding: null };
       }

@@ -20,6 +20,9 @@ export interface ProbeCallInput {
     expected_outcome: string;
     guidance: Array<{ source: string; value: string }>;
     extra_guidance: string[];
+    parent_slide_id: string | null;
+    parent_slide_title: string | null;
+    parent_guidance: string[];
   };
   recipe: {
     recipe_id: string;

@@ -44,11 +44,22 @@ export function buildSystemText(args: VLMAnalyzeArgs): string {
   );
   lines.push("");
   lines.push(`Deck: ${input.deck.deck_id} / slide: ${input.deck.slide_id} (${input.deck.slide_title}).`);
+  if (input.deck.parent_slide_id && input.deck.parent_slide_title) {
+    lines.push(
+      `This slide sits inside parent slide '${input.deck.parent_slide_id}' (${input.deck.parent_slide_title}).`,
+    );
+  }
   lines.push(`Expected outcome: ${input.deck.expected_outcome}`);
   if (input.deck.guidance.length > 0) {
     lines.push("Deck guidance:");
     for (const item of input.deck.guidance) {
       lines.push(`- [${item.source}] ${item.value}`);
+    }
+  }
+  if (input.deck.parent_guidance.length > 0) {
+    lines.push("Parent slide guidance:");
+    for (const item of input.deck.parent_guidance) {
+      lines.push(`- ${item}`);
     }
   }
   if (input.recent_change.summary) {
