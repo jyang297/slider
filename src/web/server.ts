@@ -235,11 +235,11 @@ async function generateScenarioPlan(
   modelOverride?: string,
 ): Promise<{ id?: string; logs: string[]; error?: string }> {
   return new Promise((resolve) => {
-    const cliArgs = ["uiprobe", "ask", query, "--dry-run"];
+    const cliArgs = ["slider", "ask", query, "--dry-run"];
     if (modelOverride) cliArgs.push("--model", modelOverride);
     const child = spawn("npx", cliArgs, {
       cwd: paths.rootDir,
-      env: { ...process.env, UIPROBE_NO_PROMPT: "1" },
+      env: { ...process.env, SLIDER_NO_PROMPT: "1" },
     });
     const logs: string[] = [];
     child.stdout.on("data", (chunk: Buffer) => logs.push(chunk.toString("utf-8")));
@@ -333,9 +333,9 @@ async function runScenarioById(
   scenarioId: string,
 ): Promise<{ result?: unknown; logs: string[]; error?: string }> {
   return new Promise((resolve) => {
-    const child = spawn("npx", ["uiprobe", "ask", "--scenario", scenarioId], {
+    const child = spawn("npx", ["slider", "ask", "--scenario", scenarioId], {
       cwd: paths.rootDir,
-      env: { ...process.env, UIPROBE_NO_PROMPT: "1" },
+      env: { ...process.env, SLIDER_NO_PROMPT: "1" },
     });
     const logs: string[] = [];
     child.stdout.on("data", (chunk: Buffer) => logs.push(chunk.toString("utf-8")));
@@ -343,9 +343,9 @@ async function runScenarioById(
     child.on("close", async (code) => {
       try {
         // Find the most recent scenario-result.json for this scenario.
-        const runsDir = path.join(paths.rootDir, ".uiprobe", "runs");
+        const runsDir = path.join(paths.rootDir, ".slider", "runs");
         if (!existsSync(runsDir)) {
-          return resolve({ logs, error: "scenario ran but no .uiprobe/runs/ directory exists" });
+          return resolve({ logs, error: "scenario ran but no .slider/runs/ directory exists" });
         }
         const dirs = (await readdir(runsDir, { withFileTypes: true }))
           .filter((entry) => entry.isDirectory() && entry.name.startsWith(`ask-${scenarioId}-`))
@@ -381,21 +381,21 @@ async function runJudge(
   query: string,
   modelOverride?: string,
 ): Promise<{ result?: unknown; logs: string[]; error?: string }> {
-  const cliArgs = ["uiprobe", "judge", query];
+  const cliArgs = ["slider", "judge", query];
   if (modelOverride) cliArgs.push("--model", modelOverride);
   return new Promise((resolve) => {
     const child = spawn("npx", cliArgs, {
       cwd: paths.rootDir,
-      env: { ...process.env, UIPROBE_NO_PROMPT: "1" },
+      env: { ...process.env, SLIDER_NO_PROMPT: "1" },
     });
     const logs: string[] = [];
     child.stdout.on("data", (chunk: Buffer) => logs.push(chunk.toString("utf-8")));
     child.stderr.on("data", (chunk: Buffer) => logs.push(chunk.toString("utf-8")));
     child.on("close", async () => {
       try {
-        const runsDir = path.join(paths.rootDir, ".uiprobe", "runs");
+        const runsDir = path.join(paths.rootDir, ".slider", "runs");
         if (!existsSync(runsDir)) {
-          return resolve({ logs, error: "no runs found — run `uiprobe review` first" });
+          return resolve({ logs, error: "no runs found — run `slider review` first" });
         }
         // Find the most recent judge-*.json across all run dirs.
         const dirs = (await readdir(runsDir, { withFileTypes: true }))
@@ -432,7 +432,7 @@ function reviewArgs(
   deckId: string,
   options: { headed?: boolean; interactive?: boolean; mobile?: boolean },
 ): string[] {
-  const args = ["uiprobe", "review", deckId];
+  const args = ["slider", "review", deckId];
   if (options.interactive) args.push("--interactive");
   else if (options.headed) args.push("--headed");
   if (options.mobile) args.push("--mobile");
@@ -460,7 +460,7 @@ function streamReview(
   const args = reviewArgs(paths.deckId, { headed, interactive, mobile });
   // Interactive mode needs the prompts to actually run, so don't suppress them.
   const env = { ...process.env };
-  if (!interactive) env.UIPROBE_NO_PROMPT = "1";
+  if (!interactive) env.SLIDER_NO_PROMPT = "1";
   const child = spawn("npx", args, {
     cwd: paths.rootDir,
     env,
@@ -492,7 +492,7 @@ function streamReview(
 async function handle(req: IncomingMessage, res: ServerResponse, webDir: string): Promise<void> {
   const url = new URL(req.url ?? "/", "http://localhost");
   const method = req.method ?? "GET";
-  // Re-resolve every request so `uiprobe use <deck>` (writing to uiprobe.config.json)
+  // Re-resolve every request so `slider use <deck>` (writing to slider.config.json)
   // takes effect without a server restart. The cost is one tiny file read per
   // API call; static assets short-circuit before this resolution.
   if (!url.pathname.startsWith("/api/")) {
@@ -695,7 +695,7 @@ export async function startUiServer(options: StartServerOptions): Promise<{ port
   }
   const server = createServer((req, res) => {
     handle(req, res, webDir).catch((error) => {
-      console.error("[uiprobe ui] handler error:", error);
+      console.error("[slider ui] handler error:", error);
       send(res, 500, { error: error instanceof Error ? error.message : String(error) });
     });
   });

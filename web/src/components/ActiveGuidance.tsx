@@ -34,7 +34,7 @@ export default function ActiveGuidance({ state }: Props): JSX.Element | null {
         <p className="ag-empty-prose">
           Add a sentence in any finding card below ("Add note") or edit{" "}
           <code>decks/{state.config.deckId}/slides.json</code> directly. The agent reads these on
-          every <code>uiprobe review</code> and <code>uiprobe ask</code>.
+          every <code>slider review</code> and <code>slider ask</code>.
         </p>
       </div>
     );
@@ -86,7 +86,7 @@ export default function ActiveGuidance({ state }: Props): JSX.Element | null {
         These appear in the system prompt for VLM-judged checks AND as <code>parent_guidance</code> /{" "}
         <code>deck_context</code> for any finding. Note: with zero recipe checks, the run produces a
         placeholder "no findings" entry that doesn't reflect this guidance — author a check (or use{" "}
-        <code>uiprobe ask</code>) to get model-shaped output.
+        <code>slider ask</code>) to get model-shaped output.
       </p>
     </div>
   );

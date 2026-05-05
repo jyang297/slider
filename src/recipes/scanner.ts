@@ -8,7 +8,7 @@ const SKIP_DIRS = new Set([
   ".next",
   ".turbo",
   ".vercel",
-  ".uiprobe",
+  ".slider",
   "dist",
   "build",
   ".git",

@@ -156,7 +156,7 @@ export default function ScenariosSection({ onCountChange }: Props): JSX.Element 
     <div>
       <h1 className="section-title">Scenarios</h1>
       <p className="section-sub">
-        Saved <code>.md</code> plans for <code>uiprobe ask</code>. Edit the YAML frontmatter to
+        Saved <code>.md</code> plans for <code>slider ask</code>. Edit the YAML frontmatter to
         change the plan; the body is free-form notes for humans. Save runs through schema
         validation before writing to disk.
       </p>
@@ -221,7 +221,7 @@ export default function ScenariosSection({ onCountChange }: Props): JSX.Element 
       {items.length === 0 && !showNew && (
         <p className="empty">
           No scenarios yet. Click <strong>+ New scenario</strong> above, or from the CLI:{" "}
-          <code>uiprobe ask "verify ..."</code>
+          <code>slider ask "verify ..."</code>
         </p>
       )}
 
@@ -258,7 +258,7 @@ export default function ScenariosSection({ onCountChange }: Props): JSX.Element 
                 type="button"
                 onClick={handleRun}
                 disabled={!selectedId || busy}
-                title="Save (if dirty) and run via uiprobe ask --scenario"
+                title="Save (if dirty) and run via slider ask --scenario"
               >
                 {busy ? "…" : "Run"}
               </button>

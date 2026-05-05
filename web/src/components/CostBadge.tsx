@@ -41,7 +41,7 @@ export default function CostBadge(): JSX.Element {
         type="button"
         className="cost-badge"
         onClick={openAndFetch}
-        title="Click to fetch model spend (private to you; not sent to agents calling uiprobe)."
+        title="Click to fetch model spend (private to you; not sent to agents calling slider)."
       >
         <span className="cost-badge-label">model spend</span>
         <span className="cost-badge-value">
@@ -79,7 +79,7 @@ export default function CostBadge(): JSX.Element {
             </p>
 
             {loading && !summary && (
-              <p className="empty">fetching ~/.uiprobe/cost-log.jsonl…</p>
+              <p className="empty">fetching ~/.slider/cost-log.jsonl…</p>
             )}
             {error && <div className="error-banner">{error}</div>}
             {summary && (

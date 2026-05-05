@@ -11,8 +11,8 @@ export default function GuidanceSection({ state, onChange }: Props): JSX.Element
     <div>
       <h1 className="section-title">Guidance</h1>
       <p className="section-sub">
-        Notes the agent reads on every <code>uiprobe review</code>, <code>uiprobe ask</code>, and{" "}
-        <code>uiprobe judge</code>. Pick a slide on the left, edit notes on the right.
+        Notes the agent reads on every <code>slider review</code>, <code>slider ask</code>, and{" "}
+        <code>slider judge</code>. Pick a slide on the left, edit notes on the right.
       </p>
       <NotesTab state={state} onChange={onChange} />
     </div>

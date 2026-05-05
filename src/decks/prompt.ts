@@ -6,7 +6,7 @@ import { createInterface } from "node:readline/promises";
 import type { ActiveDeckContext, SlideDefinition } from "../models.js";
 import type { Recipe } from "../recipes/contract.js";
 
-const PROMPT_DISABLED_ENV = "UIPROBE_NO_PROMPT";
+const PROMPT_DISABLED_ENV = "SLIDER_NO_PROMPT";
 const RULE = "─".repeat(64);
 
 function promptDisabled(): boolean {
@@ -98,7 +98,7 @@ export async function maybePromptForNewSurfaces(args: {
   printBlock([
     "",
     RULE,
-    `[uiprobe] New surfaces in recipe '${args.recipe.recipe_id}' that the`,
+    `[slider] New surfaces in recipe '${args.recipe.recipe_id}' that the`,
     `          deck '${args.deck.deck_id}' / slide '${args.deck.slide_id}' has no note about:`,
     "",
     ...surfaceLines,
@@ -146,7 +146,7 @@ export async function maybePromptForGuidance(args: {
   printBlock([
     "",
     RULE,
-    "[uiprobe] No guidance found for this slide.",
+    "[slider] No guidance found for this slide.",
     "",
     ` Deck:   ${args.deck.deck_id}`,
     ` Slide:  ${args.deck.slide_id}  (${args.deck.surface_type})`,

@@ -22,15 +22,15 @@ export async function reviewCommand(args: string[]): Promise<void> {
   const cwd = process.cwd();
   const { config, configPath, rootDir, dotenv } = await loadProjectConfig(cwd);
   if (configPath) {
-    console.log(`[uiprobe] using config: ${path.relative(cwd, configPath) || configPath}`);
+    console.log(`[slider] using config: ${path.relative(cwd, configPath) || configPath}`);
   }
   if (dotenv.loadedFiles.length > 0) {
     console.log(
-      `[uiprobe] dotenv: loaded ${dotenv.entriesLoaded} entries from ${dotenv.loadedFiles.map((file) => path.relative(cwd, file) || file).join(", ")}`,
+      `[slider] dotenv: loaded ${dotenv.entriesLoaded} entries from ${dotenv.loadedFiles.map((file) => path.relative(cwd, file) || file).join(", ")}`,
     );
   }
 
-  const inPackageDir = rootDir.endsWith("ui-probe");
+  const inPackageDir = rootDir.endsWith("slider");
   const deckRoot =
     resolveAgainstRoot(rootDir, config.decks_root) ??
     (inPackageDir ? path.resolve(rootDir, "decks") : defaultDeckRoot());
@@ -68,7 +68,7 @@ export async function reviewCommand(args: string[]): Promise<void> {
     target: request.target,
   });
   if (guidancePrompt.savedNote) {
-    console.log(`[uiprobe] saved guidance to deck '${deckContext.deck_id}' / slide '${deckContext.slide_id}'.`);
+    console.log(`[slider] saved guidance to deck '${deckContext.deck_id}' / slide '${deckContext.slide_id}'.`);
   }
 
   const surfaceNames = currentSurfaceNames(recipe);
@@ -89,7 +89,7 @@ export async function reviewCommand(args: string[]): Promise<void> {
       target: request.target,
     });
     if (surfacePrompt.savedNote) {
-      console.log(`[uiprobe] saved surface note to deck '${deckContext.deck_id}' / slide '${deckContext.slide_id}'.`);
+      console.log(`[slider] saved surface note to deck '${deckContext.deck_id}' / slide '${deckContext.slide_id}'.`);
     }
     if (newSurfaces.length > 0) {
       await saveKnownSurfaces(deckRoot, deckContext.deck_id, surfaceNames);
@@ -124,7 +124,7 @@ export async function reviewCommand(args: string[]): Promise<void> {
     await appendFile(outputs.reportMd, lines.join("\n"));
   }
 
-  console.log(`uiprobe run created: ${bundle.run.run_id}`);
+  console.log(`slider run created: ${bundle.run.run_id}`);
   console.log(`deck: ${deckId}  recipe: ${recipeId}  journey: ${request.journey}`);
   console.log(`target: ${request.target}`);
   console.log(`focus: ${request.focus.join(", ")}`);

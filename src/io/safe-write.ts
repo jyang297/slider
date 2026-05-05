@@ -2,20 +2,20 @@ import os from "node:os";
 import path from "node:path";
 
 /**
- * Read-only invariant: uiprobe NEVER writes to user source code.
+ * Read-only invariant: slider NEVER writes to user source code.
  *
  * Allowed write roots, in priority order:
- *   1. <rootDir>/.uiprobe/                 — run artifacts (screenshots, reports, traces)
+ *   1. <rootDir>/.slider/                  — run artifacts (screenshots, reports, traces)
  *   2. <rootDir>/decks/                    — deck guidance authored by user/agent
  *      (also the user's configured `decks_root` if it lives elsewhere)
- *   3. ~/.uiprobe/                         — user-level config + credentials
+ *   3. ~/.slider/                          — user-level config + credentials
  *   4. <os.tmpdir()>                       — playwright fixture buffers etc
  *
  * Anything outside these roots is a contract violation. The calling agent
- * owns code edits; uiprobe observes and reports.
+ * owns code edits; slider observes and reports.
  */
 
-const HOME_CONFIG_DIR = path.join(os.homedir(), ".uiprobe");
+const HOME_CONFIG_DIR = path.join(os.homedir(), ".slider");
 
 export interface AllowedWriteRoots {
   rootDir: string;
@@ -24,7 +24,7 @@ export interface AllowedWriteRoots {
 
 export function buildAllowedWriteRoots(roots: AllowedWriteRoots): string[] {
   return [
-    path.resolve(roots.rootDir, ".uiprobe"),
+    path.resolve(roots.rootDir, ".slider"),
     path.resolve(roots.decksRoot),
     HOME_CONFIG_DIR,
     os.tmpdir(),
@@ -37,9 +37,9 @@ export class WritePolicyViolation extends Error {
     public readonly allowedRoots: readonly string[],
   ) {
     super(
-      `uiprobe write-policy violation: refusing to write to ${attemptedPath}.\n` +
+      `slider write-policy violation: refusing to write to ${attemptedPath}.\n` +
         `Allowed roots:\n  ${allowedRoots.join("\n  ")}\n` +
-        "uiprobe is read-only on user source code; the calling agent owns edits.",
+        "slider is read-only on user source code; the calling agent owns edits.",
     );
     this.name = "WritePolicyViolation";
   }

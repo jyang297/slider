@@ -5,10 +5,10 @@ import type { CostLogEntry } from "../config/cost.js";
 import { getCostLogPath } from "../config/cost.js";
 
 function usage(): void {
-  console.error("Usage: uiprobe cost [--since <ISO-date|today|week>] [--by <model|cmd|day>] [--raw]");
+  console.error("Usage: slider cost [--since <ISO-date|today|week>] [--by <model|cmd|day>] [--raw]");
   console.error("");
-  console.error("Summarises VLM call cost from ~/.uiprobe/cost-log.jsonl. Cost data is private");
-  console.error("to you and never gets emitted to stdout/stderr by any other uiprobe command,");
+  console.error("Summarises VLM call cost from ~/.slider/cost-log.jsonl. Cost data is private");
+  console.error("to you and never gets emitted to stdout/stderr by any other slider command,");
   console.error("so it doesn't pollute an agent's call output.");
 }
 
@@ -152,7 +152,7 @@ export async function costCommand(args: string[]): Promise<void> {
   }
 
   if (entries.length === 0) {
-    console.log("(no cost data yet — nothing recorded since `uiprobe judge` / `uiprobe ask` / `uiprobe review` last fired a model call)");
+    console.log("(no cost data yet — nothing recorded since `slider judge` / `slider ask` / `slider review` last fired a model call)");
     console.log(`log path: ${getCostLogPath()}`);
     return;
   }
@@ -171,7 +171,7 @@ export async function costCommand(args: string[]): Promise<void> {
   }, emptyBucket());
 
   const sinceLabel = since ? ` since ${since.toISOString().slice(0, 10)}` : "";
-  console.log(`uiprobe cost summary${sinceLabel}`);
+  console.log(`slider cost summary${sinceLabel}`);
   console.log(
     `  total: ${total.count} calls · ` +
       `${total.in_tokens.toLocaleString()} input + ${total.out_tokens.toLocaleString()} output tokens · ` +

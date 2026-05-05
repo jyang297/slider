@@ -4,8 +4,8 @@ import path from "node:path";
 
 import type { VLMUsage } from "../probes/vlm/client.js";
 
-// Cost telemetry. Written to ~/.uiprobe/cost-log.jsonl as it accrues; viewed
-// via `uiprobe cost`. Never goes to stdout/stderr — agents calling uiprobe
+// Cost telemetry. Written to ~/.slider/cost-log.jsonl as it accrues; viewed
+// via `slider cost`. Never goes to stdout/stderr — agents calling slider
 // don't see this. Humans summarize on demand.
 //
 // Pricing is best-effort and approximate. Models change pricing all the time;
@@ -56,7 +56,7 @@ export function estimateUsd(provider: string, model: string, usage: VLMUsage | n
 }
 
 function costLogDir(): string {
-  return path.join(os.homedir(), ".uiprobe");
+  return path.join(os.homedir(), ".slider");
 }
 
 function costLogPath(): string {

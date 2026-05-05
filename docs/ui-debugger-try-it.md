@@ -11,13 +11,13 @@ The first readout should come from terminal logs, not a dedicated UI.
 ## Trial command shape
 
 ```bash
-uiprobe review \
+slider review \
   --target http://localhost:3000/feed \
   --journey create-post \
   --focus modal,upload,mobile \
   --deck community-platform-core \
   --session-focus "On this page, pay extra attention to the composer modal on mobile." \
-  --output .uiprobe/runs/latest
+  --output .slider/runs/latest
 ```
 
 ## What the teammate should see in terminal
@@ -85,7 +85,7 @@ Deck and comment authoring should be added later as a lightweight web UI, not as
 ## Expected run directory
 
 ```text
-.uiprobe/runs/latest/
+.slider/runs/latest/
   run.json
   report.json
   report.md

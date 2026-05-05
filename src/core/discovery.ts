@@ -27,7 +27,7 @@ export async function resolveDeckId(raw: RawReviewArgs, deckRoot: string): Promi
     throw new Error(`no decks found in ${deckRoot}; pass --deck <id> or scaffold a deck`);
   }
   if (dirs.length === 1) {
-    console.log(`[uiprobe] using only deck: ${dirs[0]}`);
+    console.log(`[slider] using only deck: ${dirs[0]}`);
     return dirs[0];
   }
   throw new Error(
@@ -54,7 +54,7 @@ export async function resolveRecipeId(
   }
   const dirs = await listChildDirs(recipeRoot);
   if (dirs.length === 1) {
-    console.log(`[uiprobe] using only recipe: ${dirs[0]}`);
+    console.log(`[slider] using only recipe: ${dirs[0]}`);
     return dirs[0];
   }
   if (dirs.length === 0) {

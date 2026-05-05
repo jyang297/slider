@@ -171,7 +171,7 @@ export async function setupInteractiveSession(args: SetupArgs): Promise<Interact
 
   // Forward page console errors so silent failures aren't silent.
   page.on("pageerror", (error) => {
-    console.error(`[uiprobe] interactive page error: ${error.message}`);
+    console.error(`[slider] interactive page error: ${error.message}`);
   });
 
   page.on("close", () => {
@@ -235,7 +235,7 @@ export async function setupInteractiveSession(args: SetupArgs): Promise<Interact
     for (const name of snapshot.visibleSurfaces) {
       if (known.has(name)) continue;
       if (disposed) return;
-      console.error(`[uiprobe] interactive: prompting for surface '${name}' (step ${snapshot.stepId})`);
+      console.error(`[slider] interactive: prompting for surface '${name}' (step ${snapshot.stepId})`);
       try {
         const note = await promptForSurface(name);
         if (note) await persist(name, note);
@@ -245,7 +245,7 @@ export async function setupInteractiveSession(args: SetupArgs): Promise<Interact
         // so failures aren't silent.
         if (disposed) return;
         const message = error instanceof Error ? error.message : String(error);
-        console.error(`[uiprobe] interactive prompt failed for '${name}': ${message}`);
+        console.error(`[slider] interactive prompt failed for '${name}': ${message}`);
         return;
       }
       await ack(name);

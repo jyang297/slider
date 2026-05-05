@@ -9,7 +9,7 @@ This document defines the minimum contract shapes for Day 1.
   "target": "http://localhost:3000/feed",
   "journey": "create-post",
   "focus": ["modal", "upload", "mobile"],
-  "output_dir": ".uiprobe/runs/latest",
+  "output_dir": ".slider/runs/latest",
   "deck_id": "community-platform-core",
   "session_focus": [
     "Pay extra attention to the composer modal on mobile."
@@ -44,13 +44,13 @@ Minimum sections:
 Example:
 
 ```text
-[uiprobe] target: file:///.../test-site/index.html
-[uiprobe] journey: create-post
-[uiprobe] deck: ui-debugger-lab
-[uiprobe] slide: lab-modal (declared journey + focus affinity)
-[uiprobe] desktop-step_01 loaded surface | signals=bottom_action_bar_visible,hero_heading_misaligned
-[uiprobe] desktop-step_02 modal opened | signals=modal_visible,upload_loading_visible,submit_button_enabled
-[uiprobe] findings:
+[slider] target: file:///.../test-site/index.html
+[slider] journey: create-post
+[slider] deck: ui-debugger-lab
+[slider] slide: lab-modal (declared journey + focus affinity)
+[slider] desktop-step_01 loaded surface | signals=bottom_action_bar_visible,hero_heading_misaligned
+[slider] desktop-step_02 modal opened | signals=modal_visible,upload_loading_visible,submit_button_enabled
+[slider] findings:
   HIGH   Secondary modal trigger did not launch anything
   HIGH   Submit remained enabled while upload was still loading
 ```

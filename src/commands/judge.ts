@@ -14,15 +14,15 @@ import { vlmClientFor } from "../probes/vlm/registry.js";
 import { defaultRecipeRoot, loadRecipe } from "../recipes/store.js";
 
 function usage(): void {
-  console.error("Usage: uiprobe judge \"<question>\" [--model <provider>:<id>] [--run <run-dir>]");
+  console.error("Usage: slider judge \"<question>\" [--model <provider>:<id>] [--run <run-dir>]");
   console.error("");
   console.error("Asks the configured VLM to look at the most recent run's snapshots + your deck");
   console.error("guidance and answer your question. No recipe edits required.");
   console.error("");
   console.error("Examples:");
-  console.error("  uiprobe judge \"is the page colorful and does it have a sidebar?\"");
-  console.error("  uiprobe judge \"is the hero region polished or generic?\" --model openai:gpt-5-mini");
-  console.error("  uiprobe judge \"...\" --run .uiprobe/runs/<dir>     # judge an older run");
+  console.error("  slider judge \"is the page colorful and does it have a sidebar?\"");
+  console.error("  slider judge \"is the hero region polished or generic?\" --model openai:gpt-5-mini");
+  console.error("  slider judge \"...\" --run .slider/runs/<dir>     # judge an older run");
 }
 
 function takeFlag(args: string[], name: string): string | null {
@@ -46,7 +46,7 @@ interface ResolvedContext {
 async function resolveContext(): Promise<ResolvedContext> {
   const cwd = process.cwd();
   const { config, rootDir } = await loadProjectConfig(cwd);
-  const inPackageDir = rootDir.endsWith("ui-probe");
+  const inPackageDir = rootDir.endsWith("slider");
   const deckRoot =
     resolveAgainstRoot(rootDir, config.decks_root) ??
     (inPackageDir ? path.resolve(rootDir, "decks") : defaultDeckRoot());
@@ -54,7 +54,7 @@ async function resolveContext(): Promise<ResolvedContext> {
     resolveAgainstRoot(rootDir, config.recipes_root) ??
     (inPackageDir ? path.resolve(rootDir, "recipes") : defaultRecipeRoot());
   if (!config.deck) {
-    throw new Error("uiprobe judge needs a default deck. Run: uiprobe use <deck-id>");
+    throw new Error("slider judge needs a default deck. Run: slider use <deck-id>");
   }
   return {
     cwd,
@@ -73,7 +73,7 @@ interface RunSelection {
 }
 
 async function findLatestRun(rootDir: string): Promise<RunSelection | null> {
-  const runsDir = path.join(rootDir, ".uiprobe", "runs");
+  const runsDir = path.join(rootDir, ".slider", "runs");
   if (!existsSync(runsDir)) return null;
   const entries = await readdir(runsDir, { withFileTypes: true });
   const dirs = entries.filter((entry) => entry.isDirectory()).map((entry) => entry.name);
@@ -145,8 +145,8 @@ export async function judgeCommand(args: string[]): Promise<void> {
     ? await loadRunDir(path.resolve(ctx.cwd, explicitRun))
     : await findLatestRun(ctx.rootDir);
   if (!run) {
-    console.error("uiprobe judge: no captured run found.");
-    console.error("  Run `uiprobe review` first to capture screenshots, then judge that run.");
+    console.error("slider judge: no captured run found.");
+    console.error("  Run `slider review` first to capture screenshots, then judge that run.");
     process.exitCode = 1;
     return;
   }
@@ -167,7 +167,7 @@ export async function judgeCommand(args: string[]): Promise<void> {
   const key = await resolveApiKey(model.provider);
   if (!key) {
     console.error(
-      `uiprobe judge: no API key for provider '${model.provider}'. Set ${model.provider.toUpperCase()}_API_KEY in .env, or run: uiprobe config set-key ${model.provider}`,
+      `slider judge: no API key for provider '${model.provider}'. Set ${model.provider.toUpperCase()}_API_KEY in .env, or run: slider config set-key ${model.provider}`,
     );
     process.exitCode = 1;
     return;
@@ -204,7 +204,7 @@ export async function judgeCommand(args: string[]): Promise<void> {
   };
 
   const input: ProbeCallInput = {
-    system: { role: "uiprobe judge", schema_version: "1", output_contract: "Finding" },
+    system: { role: "slider judge", schema_version: "1", output_contract: "Finding" },
     task: { check_id: "manual-judgement", task_description: query, focus: ["manual"] },
     recent_change: { summary: null, source: null },
     deck: {
@@ -235,12 +235,12 @@ export async function judgeCommand(args: string[]): Promise<void> {
 
   const client = vlmClientFor(model.provider, { apiKey: key.key, model: model.model });
   if (!client) {
-    console.error(`uiprobe judge: provider '${model.provider}' not wired for VLM. Supported: anthropic, openai, openrouter.`);
+    console.error(`slider judge: provider '${model.provider}' not wired for VLM. Supported: anthropic, openai, openrouter.`);
     process.exitCode = 1;
     return;
   }
 
-  console.log(`[uiprobe judge] asking ${model.provider}:${model.model} (${guidance.length} guidance entries · ${stepsForEvidence.length} screenshots)…`);
+  console.log(`[slider judge] asking ${model.provider}:${model.model} (${guidance.length} guidance entries · ${stepsForEvidence.length} screenshots)…`);
   const result = await client.analyze(analyzeArgs);
   await recordVlmUsage({
     cmd: "judge",
@@ -265,7 +265,7 @@ export async function judgeCommand(args: string[]): Promise<void> {
 
   console.log("");
   if (result.error) {
-    console.log(`[uiprobe judge] error: ${result.error}`);
+    console.log(`[slider judge] error: ${result.error}`);
   }
   if (result.judgement) {
     console.log(`hit:        ${result.judgement.hit ? "yes (something to fix)" : "no (looks ok per the question)"}`);

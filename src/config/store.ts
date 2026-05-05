@@ -7,7 +7,7 @@ import type { ModelSelection } from "../models.js";
 const DEFAULT_MODEL_STRING = "anthropic:claude-opus-4-7";
 
 export function userConfigDir(): string {
-  return path.join(os.homedir(), ".uiprobe");
+  return path.join(os.homedir(), ".slider");
 }
 
 function userConfigFile(): string {
@@ -65,7 +65,7 @@ function ensureCredentialsPathSafe(credentialsPath: string): void {
   const cwdResolved = path.resolve(process.cwd());
   if (resolved.startsWith(cwdResolved + path.sep) || resolved === cwdResolved) {
     throw new Error(
-      `refusing to read credentials from inside project directory: ${resolved}. Store keys in ~/.uiprobe/credentials.json instead.`,
+      `refusing to read credentials from inside project directory: ${resolved}. Store keys in ~/.slider/credentials.json instead.`,
     );
   }
 }
@@ -75,7 +75,7 @@ async function assertCredentialsPermissions(credentialsPath: string): Promise<vo
   const mode = info.mode & 0o777;
   if (mode !== 0o600) {
     console.error(
-      `[uiprobe] warning: ${credentialsPath} has permissions ${mode.toString(8)}; expected 600. Run: chmod 600 ${credentialsPath}`,
+      `[slider] warning: ${credentialsPath} has permissions ${mode.toString(8)}; expected 600. Run: chmod 600 ${credentialsPath}`,
     );
   }
 }

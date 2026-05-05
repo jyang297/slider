@@ -7,10 +7,10 @@ import { defaultDeckRoot } from "../decks/store.js";
 import { defaultRecipeRoot } from "../recipes/store.js";
 
 function usage(): void {
-  console.error("Usage: uiprobe use <deck-id> [--recipe <id>]");
+  console.error("Usage: slider use <deck-id> [--recipe <id>]");
   console.error("");
-  console.error("Sets `deck` and `recipe` in uiprobe.config.json (recipe defaults to deck-id).");
-  console.error("If no uiprobe.config.json exists, one is created at the current directory.");
+  console.error("Sets `deck` and `recipe` in slider.config.json (recipe defaults to deck-id).");
+  console.error("If no slider.config.json exists, one is created at the current directory.");
 }
 
 function takeFlag(args: string[], name: string): string | null {
@@ -31,7 +31,7 @@ export async function useCommand(args: string[]): Promise<void> {
   const { config, configPath, rootDir } = await loadProjectConfig(cwd);
 
   // Validate the deck and recipe directories actually exist before writing config.
-  const inPackageDir = rootDir.endsWith("ui-probe");
+  const inPackageDir = rootDir.endsWith("slider");
   const deckRoot =
     resolveAgainstRoot(rootDir, config.decks_root) ??
     (inPackageDir ? path.resolve(rootDir, "decks") : defaultDeckRoot());
@@ -52,7 +52,7 @@ export async function useCommand(args: string[]): Promise<void> {
     return;
   }
 
-  const targetPath = configPath ?? path.join(cwd, "uiprobe.config.json");
+  const targetPath = configPath ?? path.join(cwd, "slider.config.json");
   const existing = configPath
     ? (JSON.parse(await readFile(configPath, "utf-8")) as Record<string, unknown>)
     : ({} as Record<string, unknown>);
@@ -60,7 +60,7 @@ export async function useCommand(args: string[]): Promise<void> {
   await writeFile(targetPath, `${JSON.stringify(next, null, 2)}\n`, "utf-8");
 
   const rel = path.relative(cwd, targetPath) || targetPath;
-  console.log(`uiprobe use: ${deckId} (recipe: ${recipeId}) → ${rel}`);
+  console.log(`slider use: ${deckId} (recipe: ${recipeId}) → ${rel}`);
   if (!configPath) {
     console.log(`  (created new config at ${rel})`);
   }

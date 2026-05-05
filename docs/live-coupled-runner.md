@@ -22,7 +22,7 @@ a still. Build this only if Phase 6 turns out to be insufficient.
 ### Mode flag
 
 ```sh
-npx uiprobe review uiprobe-nextjs-lab --headed --interactive
+npx slider review uiprobe-nextjs-lab --headed --interactive
 ```
 
 - `--headed` — Playwright launches a visible Chromium window. Already supported
@@ -131,7 +131,7 @@ note in its deck_context.
 
 ### Web UI integration
 
-The web UI's Run button currently kicks off `npx uiprobe review …` headless.
+The web UI's Run button currently kicks off `npx slider review …` headless.
 Add a checkbox row beside Run:
 
 ```

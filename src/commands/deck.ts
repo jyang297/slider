@@ -10,19 +10,19 @@ import type { SlideDefinition } from "../models.js";
 
 function usage(): void {
   console.error("Usage:");
-  console.error("  uiprobe deck reset [<deck-id>] [--surfaces-only|--notes-only] [--slide <slide-id>]");
+  console.error("  slider deck reset [<deck-id>] [--surfaces-only|--notes-only] [--slide <slide-id>]");
   console.error("    Wipes guidance accumulated during interactive runs / annotate gallery.");
   console.error("");
-  console.error("  uiprobe deck add-slide <slide-id> --route <pattern> [--title <name>] [--kind page|modal|panel]");
+  console.error("  slider deck add-slide <slide-id> --route <pattern> [--title <name>] [--kind page|modal|panel]");
   console.error("    Append a slide to the active deck's slides.json.");
   console.error("");
-  console.error("  uiprobe deck delete-slide <slide-id>");
+  console.error("  slider deck delete-slide <slide-id>");
   console.error("    Remove a slide.");
   console.error("");
-  console.error("  uiprobe deck tree");
+  console.error("  slider deck tree");
   console.error("    Print the slide hierarchy (URL-prefix inferred parent/child).");
   console.error("");
-  console.error("  uiprobe deck list-slides");
+  console.error("  slider deck list-slides");
   console.error("    Flat list of slides with notes / route / kind.");
   console.error("");
   console.error("Deck-level global_guidance in deck.json is never touched.");
@@ -40,7 +40,7 @@ function hasFlag(args: string[], name: string): boolean {
 async function resetCommand(args: string[]): Promise<void> {
   const cwd = process.cwd();
   const { config, rootDir } = await loadProjectConfig(cwd);
-  const inPackageDir = rootDir.endsWith("ui-probe");
+  const inPackageDir = rootDir.endsWith("slider");
   const deckRoot =
     resolveAgainstRoot(rootDir, config.decks_root) ??
     (inPackageDir ? path.resolve(rootDir, "decks") : defaultDeckRoot());
@@ -48,7 +48,7 @@ async function resetCommand(args: string[]): Promise<void> {
   const positional = args.find((arg) => !arg.startsWith("--")) ?? null;
   const deckId = positional ?? config.deck ?? null;
   if (!deckId) {
-    console.error("uiprobe deck reset: missing deck id (and no 'deck' set in uiprobe.config.json)");
+    console.error("slider deck reset: missing deck id (and no 'deck' set in slider.config.json)");
     usage();
     process.exitCode = 1;
     return;
@@ -113,7 +113,7 @@ async function resetCommand(args: string[]): Promise<void> {
     }
   }
 
-  console.log(`uiprobe deck reset: ${deckId}`);
+  console.log(`slider deck reset: ${deckId}`);
   if (clearSurfaces) {
     console.log(`  known surfaces:   ${surfacesCleared ? "cleared" : "(no file present)"}`);
   }
@@ -139,13 +139,13 @@ interface ResolvedDeckCtx {
 async function resolveDeckCtx(deckIdOverride?: string): Promise<ResolvedDeckCtx> {
   const cwd = process.cwd();
   const { config, rootDir } = await loadProjectConfig(cwd);
-  const inPackageDir = rootDir.endsWith("ui-probe");
+  const inPackageDir = rootDir.endsWith("slider");
   const deckRoot =
     resolveAgainstRoot(rootDir, config.decks_root) ??
     (inPackageDir ? path.resolve(rootDir, "decks") : defaultDeckRoot());
   const deckId = deckIdOverride ?? config.deck;
   if (!deckId) {
-    throw new Error("no deck — pass <deck-id> or set 'deck' in uiprobe.config.json");
+    throw new Error("no deck — pass <deck-id> or set 'deck' in slider.config.json");
   }
   return { cwd, rootDir, deckRoot, deckId };
 }

@@ -50,7 +50,7 @@ async function readJson<T>(filePath: string): Promise<T> {
 export async function resolveUiPaths(): Promise<UiPaths> {
   const cwd = process.cwd();
   const { config, configPath, rootDir } = await loadProjectConfig(cwd);
-  const inPackageDir = rootDir.endsWith("ui-probe");
+  const inPackageDir = rootDir.endsWith("slider");
   const deckRoot =
     resolveAgainstRoot(rootDir, config.decks_root) ??
     (inPackageDir ? path.resolve(rootDir, "decks") : defaultDeckRoot());
@@ -60,7 +60,7 @@ export async function resolveUiPaths(): Promise<UiPaths> {
 
   if (!config.deck) {
     throw new Error(
-      "uiprobe ui needs a default deck. Add 'deck' to uiprobe.config.json (e.g. { \"deck\": \"ui-debugger-lab\" }).",
+      "slider ui needs a default deck. Add 'deck' to slider.config.json (e.g. { \"deck\": \"ui-debugger-lab\" }).",
     );
   }
   return {
@@ -109,7 +109,7 @@ export async function readUiState(paths: UiPaths): Promise<UiState> {
 }
 
 export async function loadLatestRun(rootDir: string): Promise<LatestRun | null> {
-  const runsDir = path.join(rootDir, ".uiprobe", "runs");
+  const runsDir = path.join(rootDir, ".slider", "runs");
   if (!existsSync(runsDir)) return null;
   const entries = await readdir(runsDir, { withFileTypes: true });
   const dirs = entries

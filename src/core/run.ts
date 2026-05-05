@@ -52,7 +52,7 @@ function buildEngines(args: {
   if (!supported.includes(model.provider)) {
     reason = `provider '${model.provider}' not wired for VLM (supported: ${supported.join(", ")})`;
   } else if (!apiKey) {
-    reason = `no ${model.provider} API key configured (run: uiprobe config set-key ${model.provider})`;
+    reason = `no ${model.provider} API key configured (run: slider config set-key ${model.provider})`;
   } else {
     const client = vlmClientFor(model.provider, { apiKey, model: model.model });
     if (client) {

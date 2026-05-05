@@ -4,7 +4,7 @@ import path from "node:path";
 
 import { loadDotenvFromRoot, type DotenvLoadResult } from "./dotenv.js";
 
-const CONFIG_FILES = ["uiprobe.config.json"];
+const CONFIG_FILES = ["slider.config.json"];
 const MAX_WALK_UP = 12;
 
 export interface ProjectConfig {

@@ -15,18 +15,18 @@ import { scanSourceForSurfaces } from "../recipes/scanner.js";
 
 function usage(): void {
   console.error("Usage:");
-  console.error("  uiprobe ask \"<natural-language query>\"   — generate plan via LLM, save, and run");
+  console.error("  slider ask \"<natural-language query>\"   — generate plan via LLM, save, and run");
   console.error("                                            options: --save <slug>  --dry-run  --print  --headed");
   console.error("                                                     --model <provider>:<id>");
-  console.error("  uiprobe ask --new \"<query>\" [--save <slug>] — write a stub scenario (no LLM, no run)");
-  console.error("  uiprobe ask --scenario <slug>              — run a previously-saved plan");
-  console.error("  uiprobe ask --plan-file <path>             — run a plan from an explicit file path");
-  console.error("  uiprobe ask --list                          — list saved scenarios for the active deck");
-  console.error("  uiprobe ask --delete <slug>                 — remove a saved scenario file");
+  console.error("  slider ask --new \"<query>\" [--save <slug>] — write a stub scenario (no LLM, no run)");
+  console.error("  slider ask --scenario <slug>              — run a previously-saved plan");
+  console.error("  slider ask --plan-file <path>             — run a plan from an explicit file path");
+  console.error("  slider ask --list                          — list saved scenarios for the active deck");
+  console.error("  slider ask --delete <slug>                 — remove a saved scenario file");
   console.error("");
   console.error("Saved plans live at: <decks_root>/<deck-id>/scenarios/<slug>.md");
   console.error("Frontmatter is YAML; the body below it is free-form notes for humans.");
-  console.error("Re-run after editing with: uiprobe ask --scenario <slug>");
+  console.error("Re-run after editing with: slider ask --scenario <slug>");
 }
 
 function templateSkillMd(slug: string, query: string): string {
@@ -81,7 +81,7 @@ interface ResolvedContext {
 async function resolveContext(): Promise<ResolvedContext> {
   const cwd = process.cwd();
   const { config, rootDir } = await loadProjectConfig(cwd);
-  const inPackageDir = rootDir.endsWith("ui-probe");
+  const inPackageDir = rootDir.endsWith("slider");
   const deckRoot =
     resolveAgainstRoot(rootDir, config.decks_root) ??
     (inPackageDir ? path.resolve(rootDir, "decks") : defaultDeckRoot());
@@ -89,7 +89,7 @@ async function resolveContext(): Promise<ResolvedContext> {
     resolveAgainstRoot(rootDir, config.recipes_root) ??
     (inPackageDir ? path.resolve(rootDir, "recipes") : defaultRecipeRoot());
   if (!config.deck) {
-    throw new Error("uiprobe ask needs a default deck. Add 'deck' to uiprobe.config.json or run: uiprobe use <deck-id>");
+    throw new Error("slider ask needs a default deck. Add 'deck' to slider.config.json or run: slider use <deck-id>");
   }
   return {
     cwd,
@@ -124,7 +124,7 @@ function summarizePlan(plan: ScenarioPlan): string {
 
 function printResult(plan: ScenarioPlan, result: Awaited<ReturnType<typeof runScenario>>): void {
   console.log("");
-  console.log(`uiprobe ask: ${result.status.toUpperCase()}`);
+  console.log(`slider ask: ${result.status.toUpperCase()}`);
   console.log(`  scenario:   ${plan.scenario_id}`);
   console.log(`  target:     ${result.target}`);
   console.log(`  steps:      ${result.steps.filter((s) => s.ok).length}/${result.steps.length} ok`);
@@ -209,7 +209,7 @@ export async function askCommand(args: string[]): Promise<void> {
     await writeFile(filePath, templateSkillMd(slug, newQuery), "utf-8");
     console.log(`wrote stub scenario: ${path.relative(ctx.cwd, filePath)}`);
     console.log(`edit it: $EDITOR ${path.relative(ctx.cwd, filePath)}`);
-    console.log(`run it:  uiprobe ask --scenario ${slug}`);
+    console.log(`run it:  slider ask --scenario ${slug}`);
     return;
   }
 
@@ -248,13 +248,13 @@ export async function askCommand(args: string[]): Promise<void> {
     const key = await resolveApiKey(model.provider);
     if (!key) {
       throw new Error(
-        `uiprobe ask: no API key for provider '${model.provider}'. Set ${model.provider.toUpperCase()}_API_KEY in .env, or run: uiprobe config set-key ${model.provider}`,
+        `slider ask: no API key for provider '${model.provider}'. Set ${model.provider.toUpperCase()}_API_KEY in .env, or run: slider config set-key ${model.provider}`,
       );
     }
 
     const guidanceCount = (deck?.global_guidance?.length ?? 0) + slides.reduce((acc, s) => acc + s.speaker_notes.length + s.special_checks.length, 0);
     console.log(
-      `[uiprobe ask] generating plan via ${model.provider}:${model.model}` +
+      `[slider ask] generating plan via ${model.provider}:${model.model}` +
         (guidanceCount > 0 ? ` (with ${guidanceCount} guidance entr${guidanceCount === 1 ? "y" : "ies"})` : "") +
         "…",
     );
@@ -264,7 +264,7 @@ export async function askCommand(args: string[]): Promise<void> {
 
     const savedPath = await saveScenario(ctx.deckRoot, ctx.deckId, plan);
     const rel = path.relative(ctx.cwd, savedPath);
-    console.log(`[uiprobe ask] saved plan: ${rel}`);
+    console.log(`[slider ask] saved plan: ${rel}`);
 
     if (hasFlag(args, "--print") || hasFlag(args, "--dry-run")) {
       console.log("");
@@ -272,8 +272,8 @@ export async function askCommand(args: string[]): Promise<void> {
     }
     if (hasFlag(args, "--dry-run")) {
       console.log("");
-      console.log("[uiprobe ask] --dry-run: not executing. Edit the plan and re-run with:");
-      console.log(`  uiprobe ask --scenario ${plan.scenario_id}`);
+      console.log("[slider ask] --dry-run: not executing. Edit the plan and re-run with:");
+      console.log(`  slider ask --scenario ${plan.scenario_id}`);
       return;
     }
   }
@@ -284,7 +284,7 @@ export async function askCommand(args: string[]): Promise<void> {
   if (!target) {
     throw new Error("scenario has no target — set plan.target or recipe.targets[0]");
   }
-  const outputDir = path.resolve(ctx.cwd, ".uiprobe", "runs", `ask-${plan.scenario_id}-${Date.now()}`);
+  const outputDir = path.resolve(ctx.cwd, ".slider", "runs", `ask-${plan.scenario_id}-${Date.now()}`);
   const headed = hasFlag(args, "--headed");
   const result = await runScenario({ plan, target, outputDir, headed });
 

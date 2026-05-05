@@ -6,7 +6,7 @@ This document turns the Day 1 specification into an execution plan.
 
 Build:
 
-- `uiprobe review` CLI skeleton
+- `slider review` CLI skeleton
 - review request parsing
 - output directory management
 - run id generation
@@ -146,4 +146,4 @@ After the CLI and artifact loop is stable, add a lightweight web UI for:
 - slide editing
 - comment and guidance authoring
 
-That UI should remain outside the critical execution path of `uiprobe review`.
+That UI should remain outside the critical execution path of `slider review`.

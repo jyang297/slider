@@ -1,11 +1,11 @@
-# uiprobe
+# slider
 
 A UI debugger for web apps that runs a controlled browser, captures evidence, and
 emits findings — for humans _and_ coding agents to read. You author a small JSON
-playbook (a _recipe_) describing what to look for; uiprobe drives the browser, runs
+playbook (a _recipe_) describing what to look for; slider drives the browser, runs
 checks, and produces a structured report.
 
-uiprobe is **read-only on your source code**. It observes and reports. The calling
+slider is **read-only on your source code**. It observes and reports. The calling
 agent (or you) own all code edits.
 
 ---
@@ -34,7 +34,7 @@ Plus a few smaller terms:
 The data flow:
 
 ```
-   uiprobe.config.json  →  recipe.json (target URL)  →  Playwright drives browser
+   slider.config.json  →  recipe.json (target URL)  →  Playwright drives browser
                             ↓
                           journey runs, snapshots captured
                             ↓
@@ -47,17 +47,17 @@ The data flow:
 
 ## Install
 
-**One-time setup** (uiprobe itself, in this repo):
+**One-time setup** (slider itself, in this repo):
 
 ```sh
 npm install
 npx playwright install chromium
 npm run build
 cd web && npm install && npm run build && cd ..
-npm link             # makes `uiprobe` available globally on your machine
+npm link             # makes `slider` available globally on your machine
 ```
 
-After `npm link`, `uiprobe --help` works from any directory. Your target projects don't need uiprobe as a dependency — they just need `uiprobe.config.json` + `recipes/` + `decks/` (which `uiprobe init` creates for them).
+After `npm link`, `slider --help` works from any directory. Your target projects don't need slider as a dependency — they just need `slider.config.json` + `recipes/` + `decks/` (which `slider init` creates for them).
 
 **Future distribution path:** `npm publish` (under a chosen package name) so consumers can `npm install -g <name>` instead of cloning + linking. The `package.json` `files` field is already set; the `prepublishOnly` script auto-builds the web bundle. Nothing else is required to publish.
 
@@ -65,7 +65,7 @@ After `npm link`, `uiprobe --help` works from any directory. Your target project
 
 ## Configure
 
-Create `uiprobe.config.json` at your project root (or run `uiprobe use <deck-id>` to do it):
+Create `slider.config.json` at your project root (or run `slider use <deck-id>` to do it):
 
 ```jsonc
 {
@@ -87,7 +87,7 @@ OPENAI_API_KEY=sk-proj-...
 OPENROUTER_API_KEY=sk-or-v1-...
 ```
 
-Verify with `uiprobe config doctor` — it should print which keys it found.
+Verify with `slider config doctor` — it should print which keys it found.
 
 ---
 
@@ -98,13 +98,13 @@ Two front doors:
 ### CLI (fast, agent-friendly)
 
 ```sh
-uiprobe review                # uses the deck/recipe from config
-uiprobe review my-deck         # positional override
-uiprobe review --interactive   # headed Chromium + in-page overlay prompts
-uiprobe review --files app/components/Modal.tsx   # scope to one component
+slider review                # uses the deck/recipe from config
+slider review my-deck         # positional override
+slider review --interactive   # headed Chromium + in-page overlay prompts
+slider review --files app/components/Modal.tsx   # scope to one component
 ```
 
-Outputs land in `.uiprobe/runs/latest/`:
+Outputs land in `.slider/runs/latest/`:
 
 - `report.md` — humans read this
 - `report.json` — agents read this
@@ -113,20 +113,20 @@ Outputs land in `.uiprobe/runs/latest/`:
 ### Web UI (post-run review for humans)
 
 ```sh
-uiprobe ui                     # serves http://localhost:4321
+slider ui                     # serves http://localhost:4321
 ```
 
 One page, no tabs. Findings as cards grouped under `Fix first / Triage / Optional`. Each card has the screenshot, the model's prose, and an inline "Add note" editor that writes guidance back into `slides.json`. Run probe button at the top streams logs + reloads when done.
 
 ---
 
-## Adopting uiprobe in your project
+## Adopting slider in your project
 
 Two commands to first useful run:
 
 ### 1. Tag your DOM
 
-Add `data-uiprobe="some-name"` to elements uiprobe should know about. Stable, kebab-case names — describe what the element _is_, not what it does (`hero-heading`, not `main-h1`).
+Add `data-uiprobe="some-name"` to elements slider should know about. Stable, kebab-case names — describe what the element _is_, not what it does (`hero-heading`, not `main-h1`).
 
 ```tsx
 <button data-uiprobe="composer-trigger" onClick={open}>Open composer</button>
@@ -136,11 +136,11 @@ Add `data-uiprobe="some-name"` to elements uiprobe should know about. Stable, ke
 
 The source scanner picks these up automatically — you don't have to maintain a list anywhere.
 
-### 2. `uiprobe init`
+### 2. `slider init`
 
 ```sh
 cd your-project
-uiprobe init
+slider init
 ```
 
 A 30-second wizard that:
@@ -149,12 +149,12 @@ A 30-second wizard that:
 - detects your source root (`app/` → `src/` → `pages/`)
 - slugifies the project id
 - scans your source so you can see how many `data-uiprobe` surfaces are already there
-- writes `uiprobe.config.json`, `recipes/<id>/recipe.json`, `decks/<id>/deck.json`, `decks/<id>/slides.json`
+- writes `slider.config.json`, `recipes/<id>/recipe.json`, `decks/<id>/deck.json`, `decks/<id>/slides.json`
 
 The generated recipe is intentionally **minimal**: one `default` journey that just navigates and snapshots, zero checks. That's enough to run.
 
 ```sh
-uiprobe review                # navigates to your dev server, captures a screenshot
+slider review                # navigates to your dev server, captures a screenshot
 ```
 
 You're done. Findings can be added later when you have repeatable checks worth enforcing — see [Two ways to test](#two-ways-to-test) below.
@@ -162,43 +162,43 @@ You're done. Findings can be added later when you have repeatable checks worth e
 Flags:
 
 ```sh
-uiprobe init --yes                    # accept all defaults non-interactively
-uiprobe init --target http://app.test --source web --id my-app
-uiprobe init --force                  # overwrite existing files
+slider init --yes                    # accept all defaults non-interactively
+slider init --target http://app.test --source web --id my-app
+slider init --force                  # overwrite existing files
 ```
 
 ---
 
 ## Two ways to test
 
-uiprobe has two distinct testing flows. Pick the one that fits the situation.
+slider has two distinct testing flows. Pick the one that fits the situation.
 
-### `uiprobe review` — formal, repeatable checks
+### `slider review` — formal, repeatable checks
 
-Recipe-driven. You author `journeys` and `checks` once; every `uiprobe review` walks the same journey and evaluates the same checks. Findings appear if a check's match condition holds.
+Recipe-driven. You author `journeys` and `checks` once; every `slider review` walks the same journey and evaluates the same checks. Findings appear if a check's match condition holds.
 
 Best for: regression testing in CI, or whenever you want a stable list of "things that should keep being true." Authoring cost: medium (you write JSON for each check). Pays off when you re-run a lot.
 
-### `uiprobe ask` — ad-hoc, scenario-driven
+### `slider ask` — ad-hoc, scenario-driven
 
-Question-driven. You write a natural-language query; the configured model generates a structured plan; uiprobe runs it; reports pass/fail per assertion.
+Question-driven. You write a natural-language query; the configured model generates a structured plan; slider runs it; reports pass/fail per assertion.
 
 ```sh
-uiprobe ask "verify that pressing Escape closes the composer modal"
-uiprobe ask "try uploading a 1300x5000 image — does it accept it?"
-uiprobe ask "what happens when I click submit before typing anything?"
+slider ask "verify that pressing Escape closes the composer modal"
+slider ask "try uploading a 1300x5000 image — does it accept it?"
+slider ask "what happens when I click submit before typing anything?"
 ```
 
 The generated plan saves to `decks/<id>/scenarios/<slug>.json` — hand-editable, re-runnable:
 
 ```sh
 $EDITOR decks/<id>/scenarios/<slug>.json    # tweak as needed
-uiprobe ask --scenario <slug>                # re-run, no model call
+slider ask --scenario <slug>                # re-run, no model call
 ```
 
 Best for: exploratory testing, edge cases, "I'm not sure how this should behave but let's find out." Authoring cost: zero (LLM does it). Per-run cost: a small model call.
 
-You don't need to write any `checks` in your recipe to use `uiprobe ask`. It works with the minimal recipe `init` produces.
+You don't need to write any `checks` in your recipe to use `slider ask`. It works with the minimal recipe `init` produces.
 
 ---
 
@@ -211,7 +211,7 @@ You don't need to write any `checks` in your recipe to use `uiprobe ask`. It wor
 | Interactive        | `--interactive`                               | Headed + an in-page overlay pops up at each unack'd surface during the journey. You type a sentence; the journey resumes. The overlay is anchored beside the element being asked about. |
 | Scoped             | `--files <a.tsx,b.tsx>` or `--surface <name>` | Run only checks whose surfaces are touched by those files / names. Useful when the agent edited one component and wants only related findings.                                          |
 
-Combine: `uiprobe review --interactive --files app/components/Modal.tsx`.
+Combine: `slider review --interactive --files app/components/Modal.tsx`.
 
 ---
 
@@ -220,7 +220,7 @@ Combine: `uiprobe review --interactive --files app/components/Modal.tsx`.
 Some checks require a model to judge ("does this hero region look polished or generic?"). Mark a check `requires: "vlm"` and add `vlm_prompt: "..."` in the recipe. Configure a model:
 
 ```sh
-uiprobe config set-model openai:gpt-5-mini       # or openai:gpt-4o-mini, anthropic:claude-opus-4-7, openrouter:openai/gpt-4o-mini, etc.
+slider config set-model openai:gpt-5-mini       # or openai:gpt-4o-mini, anthropic:claude-opus-4-7, openrouter:openai/gpt-4o-mini, etc.
 ```
 
 Or pass `--model openai:gpt-5-mini` per run. Supported providers: `anthropic`, `openai`, `openrouter`. The OpenRouter route gives you Gemini, DeepSeek, Llama Vision, etc. with one key.
@@ -228,10 +228,10 @@ Or pass `--model openai:gpt-5-mini` per run. Supported providers: `anthropic`, `
 Check whether VLM is wired:
 
 ```sh
-uiprobe review --recipe my-deck-vlm
+slider review --recipe my-deck-vlm
 # stdout: model: openai:gpt-5-mini (source: cli)
 # (NOT "vlm: skipped — ...")
-jq '{engine, in:.usage.input_tokens, out:.usage.output_tokens}' .uiprobe/runs/latest/artifacts/probes/<vlm-check>/call.json
+jq '{engine, in:.usage.input_tokens, out:.usage.output_tokens}' .slider/runs/latest/artifacts/probes/<vlm-check>/call.json
 # engine: "vlm:openai" (not "vlm:noop")
 # tokens > 0
 ```
@@ -240,14 +240,14 @@ jq '{engine, in:.usage.input_tokens, out:.usage.output_tokens}' .uiprobe/runs/la
 
 ## Read-only contract
 
-uiprobe writes only to:
+slider writes only to:
 
-- `<repo>/.uiprobe/<run-id>/` — run artifacts (screenshots, reports, traces)
+- `<repo>/.slider/<run-id>/` — run artifacts (screenshots, reports, traces)
 - `<repo>/decks/<id>/` — guidance JSON (slides.json, .known-surfaces.json)
-- `~/.uiprobe/` — your config + credentials
+- `~/.slider/` — your config + credentials
 - `$TMPDIR/` — Playwright fixtures
 
-It **never** writes to `app/`, `src/`, recipe files, or any other source. Code edits are the agent's job (or yours). When you run `uiprobe review`, treat its output as input to your next code-edit decision — not as something that has already mutated the codebase.
+It **never** writes to `app/`, `src/`, recipe files, or any other source. Code edits are the agent's job (or yours). When you run `slider review`, treat its output as input to your next code-edit decision — not as something that has already mutated the codebase.
 
 ---
 
@@ -255,12 +255,12 @@ It **never** writes to `app/`, `src/`, recipe files, or any other source. Code e
 
 | Symptom                                                        | Cause / fix                                                                                                                                                                   |
 | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `vlm: skipped — no <provider> API key configured`              | Set the key in `.env` (e.g. `OPENAI_API_KEY=...`) or run `uiprobe config set-key <provider>`. Confirm with `uiprobe config doctor`.                                           |
+| `vlm: skipped — no <provider> API key configured`              | Set the key in `.env` (e.g. `OPENAI_API_KEY=...`) or run `slider config set-key <provider>`. Confirm with `slider config doctor`.                                             |
 | `vlm: skipped — provider 'X' not wired for VLM`                | Use one of `anthropic`, `openai`, `openrouter`. Other providers aren't built.                                                                                                 |
 | `recipe '<id>' targets '/foo' but no matching file exists`     | The recipe's `targets[0]` is a relative path that doesn't resolve under `<rootDir>` or `<rootDir>/test-site`. Either fix the path, or pass `--target http://your.dev.server`. |
-| Interactive mode flashes the browser and exits with no prompts | All surfaces are already ack'd. Run `uiprobe deck reset <deck-id> --surfaces-only` (or click "Reset acks" in the web UI top bar).                                             |
-| `npx uiprobe` fails with `404 Not Found`                       | You're not running from the repo root, or `npm link` wasn't run. After `npm link` you can use `uiprobe` directly from any directory.                                          |
-| Web UI shows old deck after `uiprobe use <other>`              | Should auto-refresh on next API call (config is read per request). If not, hard-refresh the browser page.                                                                     |
+| Interactive mode flashes the browser and exits with no prompts | All surfaces are already ack'd. Run `slider deck reset <deck-id> --surfaces-only` (or click "Reset acks" in the web UI top bar).                                              |
+| `npx slider` fails with `404 Not Found`                        | You're not running from the repo root, or `npm link` wasn't run. After `npm link` you can use `slider` directly from any directory.                                           |
+| Web UI shows old deck after `slider use <other>`               | Should auto-refresh on next API call (config is read per request). If not, hard-refresh the browser page.                                                                     |
 
 ---
 
@@ -268,43 +268,43 @@ It **never** writes to `app/`, `src/`, recipe files, or any other source. Code e
 
 ```sh
 # Setup (per project)
-uiprobe init                                        # wizard: writes config + recipe + deck
-uiprobe init --yes                                  # non-interactive, accept all defaults
-uiprobe init --target <url> --source <dir>          # explicit overrides
-uiprobe use <deck-id>                               # switch default deck/recipe later
+slider init                                        # wizard: writes config + recipe + deck
+slider init --yes                                  # non-interactive, accept all defaults
+slider init --target <url> --source <dir>          # explicit overrides
+slider use <deck-id>                               # switch default deck/recipe later
 
 # Run formal checks
-uiprobe review                                      # config defaults
-uiprobe review <deck-id>                            # one-shot deck override
-uiprobe review --interactive                        # headed + in-page prompts
-uiprobe review --files <a.tsx>                      # scope to one component
-uiprobe review --model <provider>:<model>           # one-shot model override
+slider review                                      # config defaults
+slider review <deck-id>                            # one-shot deck override
+slider review --interactive                        # headed + in-page prompts
+slider review --files <a.tsx>                      # scope to one component
+slider review --model <provider>:<model>           # one-shot model override
 
 # Ad-hoc scenario tests (no recipe edits needed)
-uiprobe ask "<natural language query>"              # generate, save, run
-uiprobe ask "<query>" --dry-run                     # generate + save, don't run
-uiprobe ask --scenario <slug>                       # re-run a saved (possibly edited) plan
-uiprobe ask --list                                   # list saved scenarios
+slider ask "<natural language query>"              # generate, save, run
+slider ask "<query>" --dry-run                     # generate + save, don't run
+slider ask --scenario <slug>                       # re-run a saved (possibly edited) plan
+slider ask --list                                   # list saved scenarios
 
 # Web dashboard
-uiprobe ui                                          # http://localhost:4321
+slider ui                                          # http://localhost:4321
 
 # Maintenance
-uiprobe deck reset <deck-id>                        # wipe accumulated guidance
-uiprobe deck reset <deck-id> --surfaces-only        # just .known-surfaces.json
-uiprobe deck reset <deck-id> --notes-only           # just speaker_notes
+slider deck reset <deck-id>                        # wipe accumulated guidance
+slider deck reset <deck-id> --surfaces-only        # just .known-surfaces.json
+slider deck reset <deck-id> --notes-only           # just speaker_notes
 
 # Config
-uiprobe config doctor                               # keys / model / dotenv state
-uiprobe config set-model <provider>:<model>         # persist default model
-uiprobe config set-key <provider>                   # store API key (reads stdin)
+slider config doctor                               # keys / model / dotenv state
+slider config set-model <provider>:<model>         # persist default model
+slider config set-key <provider>                   # store API key (reads stdin)
 ```
 
 ---
 
 ## Graduating to formal checks
 
-The minimal recipe written by `uiprobe init` has zero `checks` — that's intentional. As you find recurring issues, you add checks to enforce them. The full anatomy of a check:
+The minimal recipe written by `slider init` has zero `checks` — that's intentional. As you find recurring issues, you add checks to enforce them. The full anatomy of a check:
 
 <details>
 <summary>Click to expand a fully-loaded recipe with one check</summary>
@@ -360,13 +360,13 @@ The journey clicks the trigger; the check fires if `modal_visible` never holds a
 
 </details>
 
-If you don't have a stable repeating regression to enforce yet — skip this. Use `uiprobe ask` for the exploratory phase and add formal checks only when a pattern proves itself.
+If you don't have a stable repeating regression to enforce yet — skip this. Use `slider ask` for the exploratory phase and add formal checks only when a pattern proves itself.
 
 ---
 
 ## See also
 
-- [`AGENTS.md`](./AGENTS.md) — how a coding agent should use uiprobe in a project
+- [`AGENTS.md`](./AGENTS.md) — how a coding agent should use slider in a project
 - [`docs/live-coupled-runner.md`](docs/live-coupled-runner.md) — design notes for the interactive mode
 
 ## License

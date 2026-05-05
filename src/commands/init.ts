@@ -30,7 +30,7 @@ function slugify(input: string): string {
       .replace(/^@[^/]+\//, "") // drop npm scope
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/^-+|-+$/g, "")
-      .slice(0, 60) || "uiprobe-app"
+      .slice(0, 60) || "slider-app"
   );
 }
 
@@ -217,14 +217,14 @@ function starterScenarios(args: { id: string; discoveredSurfaces: string[] }): A
         "",
         "# home-loads-clean",
         "",
-        "> Auto-written by `uiprobe init`. A generic canary every project benefits from.",
+        "> Auto-written by `slider init`. A generic canary every project benefits from.",
         "",
         "## Notes",
         "",
         "If your home page intentionally logs warnings during load (e.g. a feature-flag",
         "diagnostic), narrow the `console_excludes` patterns. Otherwise leave as-is.",
         "",
-        "Re-run anytime with: `uiprobe ask --scenario home-loads-clean`.",
+        "Re-run anytime with: `slider ask --scenario home-loads-clean`.",
         "",
       ].join("\n"),
     },
@@ -248,7 +248,7 @@ function starterScenarios(args: { id: string; discoveredSurfaces: string[] }): A
         "",
         "# no-element-overflows-viewport",
         "",
-        "> Auto-written by `uiprobe init`. Each tagged element gets a bbox check.",
+        "> Auto-written by `slider init`. Each tagged element gets a bbox check.",
         "",
         "## Notes",
         "",
@@ -286,10 +286,10 @@ function normalizeSourceRoot(input: string): string {
 }
 
 function usage(): void {
-  console.error("Usage: uiprobe init [options]");
+  console.error("Usage: slider init [options]");
   console.error("");
-  console.error("Interactive scaffold for a uiprobe-instrumented project. Creates:");
-  console.error("  uiprobe.config.json  recipes/<id>/recipe.json  decks/<id>/{deck,slides}.json");
+  console.error("Interactive scaffold for a slider-instrumented project. Creates:");
+  console.error("  slider.config.json  recipes/<id>/recipe.json  decks/<id>/{deck,slides}.json");
   console.error("");
   console.error("Options:");
   console.error("  --id <slug>          project id (default: derived from package.json name)");
@@ -314,7 +314,7 @@ export async function initCommand(args: string[]): Promise<void> {
   const cliTarget = takeFlag(args, "--target");
   const cliSource = takeFlag(args, "--source");
 
-  console.log("uiprobe init — scaffold a starter config");
+  console.log("slider init — scaffold a starter config");
   console.log("");
   console.log("detected:");
   console.log(`  framework:   ${detected.framework ?? "(unknown)"}`);
@@ -371,7 +371,7 @@ export async function initCommand(args: string[]): Promise<void> {
   const starters = starterScenarios({ id, discoveredSurfaces: discoveredSurfaceNames });
 
   const targets = [
-    { rel: "uiprobe.config.json", contents: templates.config },
+    { rel: "slider.config.json", contents: templates.config },
     { rel: path.join("recipes", id, "recipe.json"), contents: templates.recipe },
     { rel: path.join("decks", id, "deck.json"), contents: templates.deck },
     { rel: path.join("decks", id, "slides.json"), contents: templates.slides },
@@ -405,12 +405,12 @@ export async function initCommand(args: string[]): Promise<void> {
   console.log(`  1. Tag interactive elements with data-uiprobe="<name>" in ${sourceRoot}/`);
   console.log("     e.g.  <button data-uiprobe=\"composer-trigger\">Open</button>");
   console.log(`  2. Start your dev server so ${target} responds`);
-  console.log("  3. uiprobe ask --scenario home-loads-clean      # canary: no console errors");
-  console.log("  4. uiprobe ask --scenario no-element-overflows-viewport  # layout regression");
-  console.log("  5. uiprobe ask \"<question>\"                    # ad-hoc one-shot");
+  console.log("  3. slider ask --scenario home-loads-clean      # canary: no console errors");
+  console.log("  4. slider ask --scenario no-element-overflows-viewport  # layout regression");
+  console.log("  5. slider ask \"<question>\"                    # ad-hoc one-shot");
   console.log("");
   console.log("Optional:");
-  console.log("  uiprobe ui                     # web dashboard at http://localhost:4321");
-  console.log("  uiprobe config doctor          # verify keys / model are wired");
-  console.log("  uiprobe cost                   # per-call cost summary (you only)");
+  console.log("  slider ui                     # web dashboard at http://localhost:4321");
+  console.log("  slider config doctor          # verify keys / model are wired");
+  console.log("  slider cost                   # per-call cost summary (you only)");
 }

@@ -14,8 +14,8 @@ export interface OpenRouterVLMClientOptions {
 
 export function createOpenRouterVLMClient(options: OpenRouterVLMClientOptions): VLMClient {
   const headers: Record<string, string> = {};
-  headers["HTTP-Referer"] = options.referer ?? "https://github.com/anthropics/uiprobe";
-  headers["X-Title"] = options.appTitle ?? "uiprobe";
+  headers["HTTP-Referer"] = options.referer ?? "https://github.com/jyang297/slider";
+  headers["X-Title"] = options.appTitle ?? "slider";
   return createOpenAICompatibleClient({
     name: "openrouter",
     apiKey: options.apiKey,

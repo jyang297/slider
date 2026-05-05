@@ -1,11 +1,11 @@
 {
-  "name": "ui-probe",
+  "name": "slider",
   "version": "0.1.0",
   "private": true,
   "description": "Read-only UI debugger CLI: drives Playwright, runs declared probes, emits agent-readable findings.",
   "type": "module",
   "bin": {
-    "uiprobe": "./dist/cli.js"
+    "slider": "./dist/cli.js"
   },
   "files": [
     "dist",

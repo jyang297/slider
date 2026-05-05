@@ -91,7 +91,7 @@ export default function App(): JSX.Element {
       <div style={{ padding: 24 }}>
         <div className="error-banner">Failed to load state: {error}</div>
         <p style={{ color: "var(--muted)", fontSize: 13 }}>
-          Make sure <code>uiprobe.config.json</code> at your repo root has{" "}
+          Make sure <code>slider.config.json</code> at your repo root has{" "}
           <code>deck</code> set, and that the deck and recipe directories exist.
         </p>
       </div>
@@ -108,7 +108,7 @@ export default function App(): JSX.Element {
   return (
     <>
       <div className="topbar">
-        <span className="brand">uiprobe</span>
+        <span className="brand">slider</span>
         <span className="meta">
           {state.config.deckId} · {state.target}
         </span>

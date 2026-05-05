@@ -9,7 +9,7 @@ function parsePortFlag(args: string[]): number {
     }
     return value;
   }
-  const envValue = process.env.UIPROBE_UI_PORT;
+  const envValue = process.env.SLIDER_UI_PORT;
   if (envValue) {
     const parsed = Number(envValue);
     if (Number.isFinite(parsed) && parsed > 0 && parsed <= 65535) return parsed;
@@ -21,8 +21,8 @@ export async function uiCommand(args: string[]): Promise<void> {
   const port = parsePortFlag(args);
   const server = await startUiServer({ port });
   const url = `http://localhost:${server.port}`;
-  console.log(`[uiprobe ui] serving on ${url}`);
-  console.log(`[uiprobe ui] Ctrl+C to stop.`);
+  console.log(`[slider ui] serving on ${url}`);
+  console.log(`[slider ui] Ctrl+C to stop.`);
   process.on("SIGINT", () => {
     server.close().finally(() => process.exit(0));
   });

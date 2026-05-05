@@ -13,9 +13,9 @@ import { supportedVlmProviders } from "../probes/vlm/registry.js";
 
 function usage(): void {
   console.error("Usage:");
-  console.error("  uiprobe config doctor");
-  console.error("  uiprobe config set-model <provider>:<model-id>");
-  console.error("  uiprobe config set-key <provider>   # reads key from stdin");
+  console.error("  slider config doctor");
+  console.error("  slider config set-model <provider>:<model-id>");
+  console.error("  slider config set-key <provider>   # reads key from stdin");
   console.error(`  supported VLM providers: ${supportedVlmProviders().join(", ")}`);
 }
 
@@ -74,7 +74,7 @@ export async function configCommand(args: string[]): Promise<void> {
       console.log("");
       console.log("to add a key, set the env var or run:");
       for (const provider of missing) {
-        console.log(`  ${envVarNameFor(provider).padEnd(24)} or  uiprobe config set-key ${provider}`);
+        console.log(`  ${envVarNameFor(provider).padEnd(24)} or  slider config set-key ${provider}`);
       }
     }
     return;
@@ -108,7 +108,7 @@ export async function configCommand(args: string[]): Promise<void> {
       return;
     }
     await writeApiKey(provider, key);
-    console.log(`${provider} key stored in ~/.uiprobe/credentials.json (chmod 600)`);
+    console.log(`${provider} key stored in ~/.slider/credentials.json (chmod 600)`);
     return;
   }
 

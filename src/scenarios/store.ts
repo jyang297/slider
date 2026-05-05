@@ -57,7 +57,7 @@ export async function loadScenario(
 ): Promise<ScenarioPlan> {
   const filePath = scenarioPathFor(deckRoot, deckId, scenarioId);
   if (!existsSync(filePath)) {
-    throw new Error(`scenario not found: ${filePath}. List with: uiprobe ask --list`);
+    throw new Error(`scenario not found: ${filePath}. List with: slider ask --list`);
   }
   const { parseSkill } = await import("./skill.js");
   const raw = await readFile(filePath, "utf-8");

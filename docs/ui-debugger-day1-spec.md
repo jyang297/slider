@@ -40,17 +40,17 @@ Day 1 should not include:
 The only required entrypoint is:
 
 ```bash
-uiprobe review
+slider review
 ```
 
 Example:
 
 ```bash
-uiprobe review \
+slider review \
   --target http://localhost:3000/feed \
   --journey create-post \
   --focus modal,upload,mobile \
-  --output .uiprobe/runs/latest
+  --output .slider/runs/latest
 ```
 
 The command must do two things well:

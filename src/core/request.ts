@@ -135,7 +135,7 @@ async function resolveSinceRef(ref: string): Promise<string | null> {
     return subjects.join("; ");
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    console.error(`[uiprobe] --since ${ref} failed: ${message}`);
+    console.error(`[slider] --since ${ref} failed: ${message}`);
     return null;
   }
 }
@@ -224,7 +224,7 @@ export async function resolveReviewRequest(
   const focus = raw.focus ?? defaultFocus(recipe);
   const target = resolveTarget(raw, recipe, opts.cwd);
   const outputDir =
-    raw.outputDir ?? path.resolve(opts.cwd, ".uiprobe", "runs", "latest");
+    raw.outputDir ?? path.resolve(opts.cwd, ".slider", "runs", "latest");
 
   let recentChange: RecentChange = { summary: null, source: null };
   if (raw.changeSummaryFlag && raw.changeSummaryFlag.trim()) {

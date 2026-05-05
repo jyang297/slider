@@ -127,7 +127,7 @@ function buildSystemPrompt(args: PlanGenerateArgs): string {
   const distinct = [...new Set(trackedNames)].sort();
   const guidance = deckGuidanceLines(args);
   return [
-    "You are a UI test plan generator for the uiprobe debugger.",
+    "You are a UI test plan generator for the slider debugger.",
     "Given a natural-language query, you produce a structured plan that drives a real browser.",
     "",
     "Output schema (return JSON matching this exactly):",
@@ -226,7 +226,7 @@ function endpointFor(provider: string): { baseURL: string; extraHeaders: Record<
   if (provider === "openrouter") {
     return {
       baseURL: "https://openrouter.ai/api/v1",
-      extraHeaders: { "HTTP-Referer": "https://github.com/anthropics/uiprobe", "X-Title": "uiprobe" },
+      extraHeaders: { "HTTP-Referer": "https://github.com/jyang297/slider", "X-Title": "slider" },
     };
   }
   return null;

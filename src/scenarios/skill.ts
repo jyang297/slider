@@ -89,7 +89,7 @@ function defaultSkillBody(plan: ScenarioPlan): string {
   lines.push("Edit the frontmatter above to change the plan, then re-run with:");
   lines.push("");
   lines.push("```sh");
-  lines.push(`uiprobe ask --scenario ${plan.scenario_id}`);
+  lines.push(`slider ask --scenario ${plan.scenario_id}`);
   lines.push("```");
   if (plan.expectations && plan.expectations.length > 0) {
     lines.push("");

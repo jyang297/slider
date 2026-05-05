@@ -85,7 +85,7 @@ The evidence bundle is the contract between browser execution and probe analysis
 Suggested structure:
 
 ```text
-.uiprobe/runs/<run_id>/
+.slider/runs/<run_id>/
   run.json
   report.json
   report.md

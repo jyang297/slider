@@ -168,8 +168,8 @@ export async function buildAnnotateTargets(
 export function resolveScreenshotPath(rootDir: string, runDir: string, filename: string): string | null {
   if (runDir.includes("/") || runDir.includes("..") || runDir.startsWith(".")) return null;
   if (filename.includes("/") || filename.includes("..")) return null;
-  const target = path.resolve(rootDir, ".uiprobe", "runs", runDir, "artifacts", "screenshots", filename);
-  const expectedPrefix = path.resolve(rootDir, ".uiprobe", "runs", runDir, "artifacts", "screenshots");
+  const target = path.resolve(rootDir, ".slider", "runs", runDir, "artifacts", "screenshots", filename);
+  const expectedPrefix = path.resolve(rootDir, ".slider", "runs", runDir, "artifacts", "screenshots");
   if (!target.startsWith(expectedPrefix)) return null;
   return target;
 }
