@@ -10,20 +10,19 @@ import { buildGraph } from "../../lib/graph";
 import type { UiState } from "../../types";
 
 interface NodeData {
-  kind: "modal" | "bbox" | "focus" | "missing";
+  kind: "page" | "modal" | "panel";
   label: string;
-  failedTransitions: number;
+  routePattern: string | null;
+  noteCount: number;
 }
 
 const KIND_COLOR: Record<NodeData["kind"], string> = {
+  page: "#2c5b85",
   modal: "#4d3a7a",
-  bbox: "#2c5b85",
-  focus: "#6d501e",
-  missing: "#6b3030",
+  panel: "#6d501e",
 };
 
-function SurfaceNode({ data }: NodeProps<NodeData>): JSX.Element {
-  const isMissing = data.kind === "missing";
+function SlideNode({ data }: NodeProps<NodeData>): JSX.Element {
   return (
     <div
       style={{
@@ -31,41 +30,51 @@ function SurfaceNode({ data }: NodeProps<NodeData>): JSX.Element {
         minHeight: 60,
         borderRadius: 8,
         padding: "8px 12px",
-        background: isMissing ? "#3a1f1f" : "#1a2330",
+        background: "#1a2330",
         border: `1px solid ${KIND_COLOR[data.kind]}`,
         color: "#d8e1ec",
         fontFamily: 'ui-monospace, "SF Mono", Menlo, monospace',
         fontSize: 12,
-        boxShadow: data.failedTransitions > 0 ? "0 0 0 2px rgba(255,107,107,0.5)" : "none",
       }}
     >
       <div style={{ fontSize: 10, color: "#7a8a9d", textTransform: "uppercase", letterSpacing: "0.05em" }}>
         {data.kind}
       </div>
-      <div style={{ marginTop: 2, color: isMissing ? "#ffb6b6" : "#d8e1ec" }}>{data.label}</div>
-      {data.failedTransitions > 0 && (
-        <div style={{ marginTop: 4, fontSize: 10, color: "#ff6b6b" }}>
-          {data.failedTransitions} failed transition{data.failedTransitions === 1 ? "" : "s"}
+      <div style={{ marginTop: 2, color: "#d8e1ec" }}>{data.label}</div>
+      {data.routePattern && (
+        <div style={{ marginTop: 4, fontSize: 10, color: "#7a8a9d" }}>{data.routePattern}</div>
+      )}
+      {data.noteCount > 0 && (
+        <div style={{ marginTop: 4, fontSize: 10, color: "#5dd39e" }}>
+          {data.noteCount} note{data.noteCount === 1 ? "" : "s"}
         </div>
       )}
     </div>
   );
 }
 
-const nodeTypes = { surface: SurfaceNode };
+const nodeTypes = { slide: SlideNode };
 
 interface Props {
   state: UiState;
 }
 
 export default function GraphTab({ state }: Props): JSX.Element {
-  const graph = useMemo(() => buildGraph({ recipe: state.recipe }), [state.recipe]);
+  const graph = useMemo(
+    () =>
+      buildGraph({
+        recipe: state.recipe,
+        slides: state.slides,
+        activeSlideId: null,
+      }),
+    [state.recipe, state.slides],
+  );
 
   if (graph.nodes.length === 0) {
     return (
       <div className="empty">
-        Recipe declares no tracked modals or bboxes; nothing to graph yet. Add{" "}
-        <code>data-uiprobe="…"</code> attributes to your source and rerun.
+        No slides yet. <code>slider init</code> creates one page slide; modal slides appear as you
+        declare them in the recipe (or after interactive runs auto-detect them).
       </div>
     );
   }

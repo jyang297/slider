@@ -1,0 +1,37 @@
+{
+  "recipe_id": "uiprobe-test-site",
+  "recipe_version": "1",
+  "targets": [
+    "http://localhost:3000"
+  ],
+  "source": {
+    "scan": [
+      "app"
+    ]
+  },
+  "selectors": {},
+  "signals": {},
+  "tracked_modals": [],
+  "tracked_bboxes": [],
+  "journeys": {
+    "default": {
+      "steps": [
+        {
+          "kind": "snapshot",
+          "label": "baseline",
+          "action": "navigate"
+        },
+        {
+          "kind": "wait",
+          "ms": 200
+        },
+        {
+          "kind": "snapshot",
+          "label": "settled",
+          "action": "post-load"
+        }
+      ]
+    }
+  },
+  "checks": []
+}

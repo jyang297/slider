@@ -85,7 +85,7 @@ window.__uiprobe_showOverlay = function(args) {
       \${name}
     </div>
     \${hint ? \`<div style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#7a8a9d;margin-top:4px;">\${hint}</div>\` : ""}
-    \${target ? "" : \`<div style="margin-top:8px;color:#ff6b6b;font-size:12px;">⚠ no element matched in current DOM — describing from name only</div>\`}
+    \${target || selectors.length === 0 ? "" : \`<div style="margin-top:8px;color:#ff6b6b;font-size:12px;">⚠ no element matched in current DOM — describing from name only</div>\`}
     <textarea
       id="uiprobe-note"
       placeholder="Describe this surface in one sentence (Cmd+Enter to save, Esc to skip)…"
@@ -138,18 +138,26 @@ interface ResolveEntry {
   reject: (error: Error) => void;
 }
 
-function selectorListFor(name: string, recipe: Recipe): { kind: "modal" | "bbox"; selectors: string[]; hint: string | null } | null {
+function selectorListFor(
+  name: string,
+  recipe: Recipe,
+  deck: ActiveDeckContext,
+): { kind: string; selectors: string[]; hint: string | null; displayName: string } {
+  if (name === deck.slide_id) {
+    return {
+      kind: deck.surface_type || "page",
+      selectors: [],
+      hint: null,
+      displayName: deck.slide_id,
+    };
+  }
   const modal = recipe.tracked_modals.find((entry) => entry.name === name);
   if (modal) {
     const selectors = recipe.selectors[modal.selector] ?? [`[data-uiprobe='${name}']`];
-    return { kind: "modal", selectors, hint: selectors[0] ?? null };
+    return { kind: "modal", selectors, hint: selectors[0] ?? null, displayName: name };
   }
-  const bbox = recipe.tracked_bboxes.find((entry) => entry.name === name);
-  if (bbox) {
-    const selectors = recipe.selectors[bbox.selector] ?? [`[data-uiprobe='${name}']`];
-    return { kind: "bbox", selectors, hint: selectors[0] ?? null };
-  }
-  return null;
+  const selectors = [`[data-uiprobe='${name}']`, `#${name}`];
+  return { kind: "modal", selectors, hint: selectors[0], displayName: name };
 }
 
 export async function setupInteractiveSession(args: SetupArgs): Promise<InteractiveDeps> {
@@ -186,8 +194,7 @@ export async function setupInteractiveSession(args: SetupArgs): Promise<Interact
   const known = new Set(await loadKnownSurfaces(deckRoot, deck.deck_id));
 
   async function promptForSurface(name: string): Promise<string | null> {
-    const meta = selectorListFor(name, recipe);
-    if (!meta) return null;
+    const meta = selectorListFor(name, recipe, deck);
     const id = randomUUID();
     const promptPromise = new Promise<string | null>((resolve, reject) => {
       pending.set(id, { resolve, reject });
@@ -203,7 +210,7 @@ export async function setupInteractiveSession(args: SetupArgs): Promise<Interact
           hint,
         });
       },
-      { id, name, kind: meta.kind, selectors: meta.selectors, hint: meta.hint },
+      { id, name: meta.displayName, kind: meta.kind, selectors: meta.selectors, hint: meta.hint },
     );
     try {
       return await promptPromise;

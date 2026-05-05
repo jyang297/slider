@@ -1,0 +1,461 @@
+{
+  "run": {
+    "run_id": "run_10f980d7-19da-4b2b-9e98-2b1931e1128d",
+    "created_at": "2026-05-05T20:50:35.328Z"
+  },
+  "request": {
+    "target": "http://localhost:3002",
+    "journey": "default",
+    "focus": [
+      "modal",
+      "upload",
+      "mobile",
+      "visual"
+    ],
+    "deckId": "uiprobe-test-site",
+    "recipeId": "uiprobe-test-site",
+    "sessionFocus": [],
+    "outputDir": "/Users/codingleo/Code/SkillManager/examples/test-site/.slider/runs/latest",
+    "viewportMode": "desktop",
+    "recentChange": {
+      "summary": null,
+      "source": null
+    },
+    "modelFlag": null,
+    "headed": true,
+    "interactive": true,
+    "scope": null
+  },
+  "active_deck": {
+    "deck_id": "uiprobe-test-site",
+    "slide_id": "main",
+    "slide_title": "uiprobe-test-site · main",
+    "surface_type": "page",
+    "expected_outcome": "",
+    "target_elements": [],
+    "global_guidance": [],
+    "speaker_notes": [
+      "main: landing page should be colorful"
+    ],
+    "special_checks": [],
+    "recent_changes": [],
+    "known_risks": [],
+    "session_focus": [],
+    "match_reason": "same route + declared journey",
+    "parent_slide_id": null,
+    "parent_slide_title": null,
+    "parent_guidance": []
+  },
+  "active_recipe": {
+    "recipe_id": "uiprobe-test-site",
+    "recipe_version": "1",
+    "journey_id": "default"
+  },
+  "recent_change": {
+    "summary": null,
+    "source": null
+  },
+  "journey": {
+    "name": "default"
+  },
+  "steps": [
+    {
+      "step_id": "desktop-step_01",
+      "label": "load target surface",
+      "action": "navigate",
+      "url": "http://localhost:3002/",
+      "viewport": {
+        "name": "desktop",
+        "width": 1440,
+        "height": 960
+      },
+      "screenshot_path": "artifacts/screenshots/desktop-step_01.png",
+      "dom_snapshot_path": "artifacts/dom/desktop-step_01.html",
+      "console_events": [
+        "[info] %cDownload the React DevTools for a better development experience: https://reactjs.org/link/react-devtools font-weight:bold",
+        "[error] Failed to load resource: the server responded with a status of 404 (Not Found)"
+      ],
+      "text_summary": [
+        "Document title: uiprobe test site.",
+        "Expected outcome for slide main: "
+      ],
+      "observed_signals": [],
+      "network_summary": {
+        "requests": 7,
+        "failed_requests": 0
+      },
+      "active_slide_id": "main",
+      "visible_modals": [],
+      "element_bboxes": [
+        {
+          "name": "brand",
+          "selector": "[data-uiprobe='brand']",
+          "bbox": [
+            24,
+            18.25,
+            92.1796875,
+            22.5
+          ]
+        },
+        {
+          "name": "composer-trigger",
+          "selector": "[data-uiprobe='composer-trigger']",
+          "bbox": [
+            1232.3203125,
+            10,
+            106.125,
+            39
+          ]
+        },
+        {
+          "name": "hero-heading",
+          "selector": "[data-uiprobe='hero-heading']",
+          "bbox": [
+            304,
+            140.5,
+            540,
+            44
+          ]
+        },
+        {
+          "name": "nav-home",
+          "selector": "[data-uiprobe='nav-home']",
+          "bbox": [
+            140.1796875,
+            13.75,
+            55.765625,
+            31.5
+          ]
+        },
+        {
+          "name": "nav-posts",
+          "selector": "[data-uiprobe='nav-posts']",
+          "bbox": [
+            203.9453125,
+            13.75,
+            53.515625,
+            31.5
+          ]
+        },
+        {
+          "name": "nav-settings",
+          "selector": "[data-uiprobe='nav-settings']",
+          "bbox": [
+            265.4609375,
+            13.75,
+            70.0703125,
+            31.5
+          ]
+        },
+        {
+          "name": "post-list",
+          "selector": "[data-uiprobe='post-list']",
+          "bbox": [
+            304,
+            302.5,
+            832,
+            130.2734375
+          ]
+        },
+        {
+          "name": "user-menu-trigger",
+          "selector": "[data-uiprobe='user-menu-trigger']",
+          "bbox": [
+            1346.4453125,
+            10,
+            69.5546875,
+            39
+          ]
+        }
+      ]
+    },
+    {
+      "step_id": "desktop-step_02",
+      "label": "baseline",
+      "action": "navigate",
+      "url": "http://localhost:3002/",
+      "viewport": {
+        "name": "desktop",
+        "width": 1440,
+        "height": 960
+      },
+      "screenshot_path": "artifacts/screenshots/desktop-step_02.png",
+      "dom_snapshot_path": "artifacts/dom/desktop-step_02.html",
+      "console_events": [
+        "[info] %cDownload the React DevTools for a better development experience: https://reactjs.org/link/react-devtools font-weight:bold",
+        "[error] Failed to load resource: the server responded with a status of 404 (Not Found)"
+      ],
+      "text_summary": [
+        "Document title: uiprobe test site.",
+        "Expected outcome for slide main: "
+      ],
+      "observed_signals": [],
+      "network_summary": {
+        "requests": 7,
+        "failed_requests": 0
+      },
+      "active_slide_id": "main",
+      "visible_modals": [],
+      "element_bboxes": [
+        {
+          "name": "brand",
+          "selector": "[data-uiprobe='brand']",
+          "bbox": [
+            24,
+            18.25,
+            92.1796875,
+            22.5
+          ]
+        },
+        {
+          "name": "composer-trigger",
+          "selector": "[data-uiprobe='composer-trigger']",
+          "bbox": [
+            1232.3203125,
+            10,
+            106.125,
+            39
+          ]
+        },
+        {
+          "name": "hero-heading",
+          "selector": "[data-uiprobe='hero-heading']",
+          "bbox": [
+            304,
+            140.5,
+            540,
+            44
+          ]
+        },
+        {
+          "name": "nav-home",
+          "selector": "[data-uiprobe='nav-home']",
+          "bbox": [
+            140.1796875,
+            13.75,
+            55.765625,
+            31.5
+          ]
+        },
+        {
+          "name": "nav-posts",
+          "selector": "[data-uiprobe='nav-posts']",
+          "bbox": [
+            203.9453125,
+            13.75,
+            53.515625,
+            31.5
+          ]
+        },
+        {
+          "name": "nav-settings",
+          "selector": "[data-uiprobe='nav-settings']",
+          "bbox": [
+            265.4609375,
+            13.75,
+            70.0703125,
+            31.5
+          ]
+        },
+        {
+          "name": "post-list",
+          "selector": "[data-uiprobe='post-list']",
+          "bbox": [
+            304,
+            302.5,
+            832,
+            130.2734375
+          ]
+        },
+        {
+          "name": "user-menu-trigger",
+          "selector": "[data-uiprobe='user-menu-trigger']",
+          "bbox": [
+            1346.4453125,
+            10,
+            69.5546875,
+            39
+          ]
+        }
+      ]
+    },
+    {
+      "step_id": "desktop-step_03",
+      "label": "settled",
+      "action": "post-load",
+      "url": "http://localhost:3002/",
+      "viewport": {
+        "name": "desktop",
+        "width": 1440,
+        "height": 960
+      },
+      "screenshot_path": "artifacts/screenshots/desktop-step_03.png",
+      "dom_snapshot_path": "artifacts/dom/desktop-step_03.html",
+      "console_events": [
+        "[info] %cDownload the React DevTools for a better development experience: https://reactjs.org/link/react-devtools font-weight:bold",
+        "[error] Failed to load resource: the server responded with a status of 404 (Not Found)"
+      ],
+      "text_summary": [
+        "Document title: uiprobe test site.",
+        "Expected outcome for slide main: "
+      ],
+      "observed_signals": [],
+      "network_summary": {
+        "requests": 7,
+        "failed_requests": 0
+      },
+      "active_slide_id": "main",
+      "visible_modals": [],
+      "element_bboxes": [
+        {
+          "name": "brand",
+          "selector": "[data-uiprobe='brand']",
+          "bbox": [
+            24,
+            18.25,
+            92.1796875,
+            22.5
+          ]
+        },
+        {
+          "name": "composer-trigger",
+          "selector": "[data-uiprobe='composer-trigger']",
+          "bbox": [
+            1232.3203125,
+            10,
+            106.125,
+            39
+          ]
+        },
+        {
+          "name": "hero-heading",
+          "selector": "[data-uiprobe='hero-heading']",
+          "bbox": [
+            304,
+            140.5,
+            540,
+            44
+          ]
+        },
+        {
+          "name": "nav-home",
+          "selector": "[data-uiprobe='nav-home']",
+          "bbox": [
+            140.1796875,
+            13.75,
+            55.765625,
+            31.5
+          ]
+        },
+        {
+          "name": "nav-posts",
+          "selector": "[data-uiprobe='nav-posts']",
+          "bbox": [
+            203.9453125,
+            13.75,
+            53.515625,
+            31.5
+          ]
+        },
+        {
+          "name": "nav-settings",
+          "selector": "[data-uiprobe='nav-settings']",
+          "bbox": [
+            265.4609375,
+            13.75,
+            70.0703125,
+            31.5
+          ]
+        },
+        {
+          "name": "post-list",
+          "selector": "[data-uiprobe='post-list']",
+          "bbox": [
+            304,
+            302.5,
+            832,
+            130.2734375
+          ]
+        },
+        {
+          "name": "user-menu-trigger",
+          "selector": "[data-uiprobe='user-menu-trigger']",
+          "bbox": [
+            1346.4453125,
+            10,
+            69.5546875,
+            39
+          ]
+        }
+      ]
+    }
+  ],
+  "artifacts": {
+    "report_json": "report.json",
+    "report_md": "report.md",
+    "index_json": "artifacts/index.json",
+    "trace_zip": "artifacts/trace/desktop-trace.zip"
+  },
+  "signals": {
+    "missing": [
+      "mobile viewport skipped (pass --mobile to include)"
+    ]
+  },
+  "report": {
+    "run_id": "run_10f980d7-19da-4b2b-9e98-2b1931e1128d",
+    "summary": "Captured 3 steps for main across desktop.",
+    "active_deck": {
+      "deck_id": "uiprobe-test-site",
+      "slide_id": "main",
+      "session_focus": []
+    },
+    "active_recipe": {
+      "recipe_id": "uiprobe-test-site",
+      "recipe_version": "1",
+      "journey_id": "default"
+    },
+    "active_guidance": [
+      {
+        "source": "speaker_notes",
+        "value": "main: landing page should be colorful"
+      }
+    ],
+    "recent_change": {
+      "summary": null,
+      "source": null
+    },
+    "top_findings": [
+      {
+        "finding_id": "info-5193aa",
+        "title": "Browser evidence captured without high-confidence issues",
+        "severity": "low",
+        "confidence": 0.63,
+        "finding": "The Day 1 probes completed and did not produce a focused modal, upload, or mobile issue for this run.",
+        "visual_observation": "Screenshots and DOM snapshots were captured for the requested journey.",
+        "interaction_observation": "The debugger completed the supported create-post path across the configured viewports.",
+        "state_observation": "This absence of findings does not prove correctness beyond the current probes.",
+        "deck_context": [
+          "main: landing page should be colorful"
+        ],
+        "likely_root_cause": "none",
+        "evidence_refs": [
+          "artifacts/screenshots/desktop-step_01.png",
+          "artifacts/dom/desktop-step_01.html",
+          "artifacts/screenshots/desktop-step_02.png",
+          "artifacts/dom/desktop-step_02.html"
+        ],
+        "suggested_followup": [
+          "Inspect the captured artifacts if you expected a regression.",
+          "Expand probe coverage or add stronger UI signals for this surface."
+        ]
+      }
+    ],
+    "missing_signals": [
+      "mobile viewport skipped (pass --mobile to include)"
+    ],
+    "artifacts": {
+      "report_md": "report.md",
+      "index": "artifacts/index.json"
+    }
+  }
+}

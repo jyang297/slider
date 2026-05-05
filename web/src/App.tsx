@@ -6,24 +6,16 @@ import GraphSection from "./components/sections/GraphSection";
 import GuidanceSection from "./components/sections/GuidanceSection";
 import ScenariosSection from "./components/sections/ScenariosSection";
 import SidebarNav, { type SectionKey } from "./components/SidebarNav";
-import SurfacesSection from "./components/sections/SurfacesSection";
-import type { Recipe, UiState } from "./types";
+import SlidesSection from "./components/sections/SlidesSection";
+import type { UiState } from "./types";
 
-function countUnackedSurfaces(state: UiState): number {
+function countUnackedSlides(state: UiState): number {
   if (!state) return 0;
-  const named = surfaceNamesFromRecipe(state.recipe);
   const acked = new Set(state.knownSurfaces);
-  return [...named].filter((name) => !acked.has(name)).length;
-}
-
-function surfaceNamesFromRecipe(recipe: Recipe): Set<string> {
-  const set = new Set<string>();
-  for (const modal of recipe.tracked_modals) set.add(modal.name);
-  for (const bbox of recipe.tracked_bboxes) set.add(bbox.name);
-  for (const check of recipe.checks) {
-    for (const focus of check.focus) set.add(focus);
-  }
-  return set;
+  const ids = new Set<string>();
+  for (const slide of state.slides) ids.add(slide.slide_id);
+  for (const modal of state.recipe.tracked_modals) ids.add(modal.name);
+  return [...ids].filter((id) => !acked.has(id)).length;
 }
 
 export default function App(): JSX.Element {
@@ -103,7 +95,7 @@ export default function App(): JSX.Element {
   }
 
   const ackCount = state.knownSurfaces.length;
-  const unackedSurfaces = countUnackedSurfaces(state);
+  const unackedSlides = countUnackedSlides(state);
 
   return (
     <>
@@ -184,7 +176,7 @@ export default function App(): JSX.Element {
           state={state}
           active={section}
           scenarioCount={scenarioCount}
-          unackedSurfaces={unackedSurfaces}
+          unackedSlides={unackedSlides}
           onSelect={setSection}
         />
         <div className="section-host">
@@ -194,7 +186,7 @@ export default function App(): JSX.Element {
             {section === "scenarios" && (
               <ScenariosSection onCountChange={setScenarioCount} />
             )}
-            {section === "surfaces" && <SurfacesSection state={state} onChange={reload} />}
+            {section === "slides" && <SlidesSection state={state} onChange={reload} />}
             {section === "graph" && <GraphSection state={state} />}
           </div>
         </div>

@@ -151,13 +151,39 @@ export async function runRecipeJourney(inputs: InterpreterInputs): Promise<Inter
     });
     steps.push(artifact);
     if (onSnapshotComplete) {
+      // Slide-based prompting: a slide is an interface (page / modal / panel),
+      // not an individual data-uiprobe-tagged element. We prompt at slide
+      // granularity so a page with 12 tagged sub-elements yields 1 prompt, not 12.
       const seen = new Set<string>();
       const visibleSurfaces: string[] = [];
+      if (deck.slide_id && !seen.has(deck.slide_id)) {
+        seen.add(deck.slide_id);
+        visibleSurfaces.push(deck.slide_id);
+      }
       for (const modal of artifact.visible_modals) {
         if (!seen.has(modal.name)) { seen.add(modal.name); visibleSurfaces.push(modal.name); }
       }
-      for (const bbox of artifact.element_bboxes) {
-        if (!seen.has(bbox.name)) { seen.add(bbox.name); visibleSurfaces.push(bbox.name); }
+      // Auto-detect any visible dialog/modal in the DOM, even if the recipe
+      // doesn't declare it. Pop-out windows are slides — interactive should
+      // prompt for them without forcing a recipe edit first.
+      const detectedModals = await page
+        .$$eval('[role="dialog"], [aria-modal="true"]', (nodes) =>
+          nodes
+            .filter((node) => {
+              const style = window.getComputedStyle(node as HTMLElement);
+              if (style.display === "none" || style.visibility === "hidden") return false;
+              const rect = (node as HTMLElement).getBoundingClientRect();
+              return rect.width > 0 && rect.height > 0;
+            })
+            .map((node) => {
+              const el = node as HTMLElement;
+              return el.getAttribute("data-uiprobe") || el.id || null;
+            })
+            .filter((value): value is string => Boolean(value)),
+        )
+        .catch(() => [] as string[]);
+      for (const name of detectedModals) {
+        if (!seen.has(name)) { seen.add(name); visibleSurfaces.push(name); }
       }
       await onSnapshotComplete({ stepId: artifact.step_id, visibleSurfaces });
     }

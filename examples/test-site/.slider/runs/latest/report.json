@@ -1,0 +1,57 @@
+{
+  "run_id": "run_10f980d7-19da-4b2b-9e98-2b1931e1128d",
+  "summary": "Captured 3 steps for main across desktop.",
+  "active_deck": {
+    "deck_id": "uiprobe-test-site",
+    "slide_id": "main",
+    "session_focus": []
+  },
+  "active_recipe": {
+    "recipe_id": "uiprobe-test-site",
+    "recipe_version": "1",
+    "journey_id": "default"
+  },
+  "active_guidance": [
+    {
+      "source": "speaker_notes",
+      "value": "main: landing page should be colorful"
+    }
+  ],
+  "recent_change": {
+    "summary": null,
+    "source": null
+  },
+  "top_findings": [
+    {
+      "finding_id": "info-5193aa",
+      "title": "Browser evidence captured without high-confidence issues",
+      "severity": "low",
+      "confidence": 0.63,
+      "finding": "The Day 1 probes completed and did not produce a focused modal, upload, or mobile issue for this run.",
+      "visual_observation": "Screenshots and DOM snapshots were captured for the requested journey.",
+      "interaction_observation": "The debugger completed the supported create-post path across the configured viewports.",
+      "state_observation": "This absence of findings does not prove correctness beyond the current probes.",
+      "deck_context": [
+        "main: landing page should be colorful"
+      ],
+      "likely_root_cause": "none",
+      "evidence_refs": [
+        "artifacts/screenshots/desktop-step_01.png",
+        "artifacts/dom/desktop-step_01.html",
+        "artifacts/screenshots/desktop-step_02.png",
+        "artifacts/dom/desktop-step_02.html"
+      ],
+      "suggested_followup": [
+        "Inspect the captured artifacts if you expected a regression.",
+        "Expand probe coverage or add stronger UI signals for this surface."
+      ]
+    }
+  ],
+  "missing_signals": [
+    "mobile viewport skipped (pass --mobile to include)"
+  ],
+  "artifacts": {
+    "report_md": "report.md",
+    "index": "artifacts/index.json"
+  }
+}

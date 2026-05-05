@@ -1,152 +1,97 @@
 import dagre from "dagre";
 import type { Edge, Node } from "reactflow";
 
-import type { Recipe, RecipeStep } from "../types";
+import type { Recipe, SlideDefinition } from "../types";
 
-type SurfaceKind = "modal" | "bbox" | "focus" | "missing";
+type SlideKind = "page" | "modal" | "panel";
 
-interface SurfaceNodeData {
-  kind: SurfaceKind;
+interface SlideNodeData {
+  kind: SlideKind;
   label: string;
-  selectors: string[];
-  failedTransitions: number;
+  routePattern: string | null;
+  noteCount: number;
 }
 
 const NODE_WIDTH = 200;
 const NODE_HEIGHT = 80;
 
-function resolveSelectorToSurface(selectorKey: string | undefined, recipe: Recipe): string | null {
-  if (!selectorKey) return null;
-  const modal = recipe.tracked_modals.find((entry) => entry.selector === selectorKey);
-  if (modal) return modal.name;
-  const bbox = recipe.tracked_bboxes.find((entry) => entry.selector === selectorKey);
-  if (bbox) return bbox.name;
-  return null;
-}
-
-function surfaceKind(name: string, recipe: Recipe): SurfaceKind {
-  if (recipe.tracked_modals.some((entry) => entry.name === name)) return "modal";
-  if (recipe.tracked_bboxes.some((entry) => entry.name === name)) return "bbox";
-  return "focus";
+function asKind(value: string | undefined): SlideKind {
+  if (value === "modal" || value === "panel") return value;
+  return "page";
 }
 
 interface GraphInput {
   recipe: Recipe;
+  slides: SlideDefinition[];
+  activeSlideId: string | null;
 }
 
 export interface BuiltGraph {
-  nodes: Node<SurfaceNodeData>[];
+  nodes: Node<SlideNodeData>[];
   edges: Edge[];
 }
 
-interface RawEdge {
-  from: string;
-  to: string;
-  signal: string;
-  journey: string;
-  kind: "expected" | "fail";
-}
+export function buildGraph({ recipe, slides, activeSlideId }: GraphInput): BuiltGraph {
+  const nodes: Node<SlideNodeData>[] = [];
+  const seen = new Set<string>();
 
-function inferEdgesFromJourney(
-  journeyName: string,
-  steps: RecipeStep[],
-  recipe: Recipe,
-  edges: RawEdge[],
-  missingSinks: Set<string>,
-): void {
-  let currentSurface: string | null = null;
-  for (const step of steps) {
-    if (step.kind === "click" || step.kind === "upload") {
-      currentSurface = resolveSelectorToSurface(step.selector, recipe);
-    } else if (step.kind === "check_signal" && currentSurface) {
-      const signalName = step.signal ?? "";
-      const signal = recipe.signals[signalName];
-      const targetSurface = signal ? resolveSelectorToSurface(signal.selector, recipe) : null;
-      const kind: RawEdge["kind"] = step.on_false ? "fail" : "expected";
-      let to: string;
-      if (targetSurface) {
-        to = targetSurface;
-      } else {
-        to = `missing:${signalName || "unknown"}`;
-        missingSinks.add(to);
+  for (const slide of slides) {
+    nodes.push({
+      id: slide.slide_id,
+      data: {
+        kind: asKind(slide.surface_type),
+        label: slide.title || slide.slide_id,
+        routePattern: slide.route_pattern || null,
+        noteCount: slide.speaker_notes.length + slide.special_checks.length,
+      },
+      position: { x: 0, y: 0 },
+      type: "slide",
+    });
+    seen.add(slide.slide_id);
+    seen.add(slide.surface_id);
+  }
+
+  for (const modal of recipe.tracked_modals) {
+    if (seen.has(modal.name)) continue;
+    nodes.push({
+      id: modal.name,
+      data: { kind: "modal", label: modal.name, routePattern: null, noteCount: 0 },
+      position: { x: 0, y: 0 },
+      type: "slide",
+    });
+    seen.add(modal.name);
+  }
+
+  // Edges: connect each page slide to every modal slide. This says "from this
+  // page, the user can reach these modals". It's coarse — we don't read journey
+  // steps to refine — but it captures the intent without over-promising.
+  const pageSlides = nodes.filter((node) => node.data.kind === "page");
+  const modalSlides = nodes.filter((node) => node.data.kind === "modal");
+
+  const edges: Edge[] = [];
+  let edgeIdx = 0;
+  for (const page of pageSlides) {
+    for (const modal of modalSlides) {
+      edges.push({
+        id: `${page.id}-${modal.id}-${edgeIdx++}`,
+        source: page.id,
+        target: modal.id,
+        animated: false,
+        style: { stroke: "#5dd39e", strokeWidth: 1.5, opacity: 0.6 },
+      });
+    }
+  }
+
+  // Highlight the active slide if it appears in the graph
+  if (activeSlideId) {
+    for (const node of nodes) {
+      if (node.id === activeSlideId) {
+        node.data = { ...node.data };
       }
-      edges.push({ from: currentSurface, to, signal: signalName, journey: journeyName, kind });
-    } else if (step.kind === "snapshot") {
-      currentSurface = null;
-    }
-  }
-}
-
-function dedupeEdges(raw: RawEdge[]): RawEdge[] {
-  const seen = new Map<string, RawEdge>();
-  for (const edge of raw) {
-    const key = `${edge.from}->${edge.to}::${edge.signal}::${edge.kind}`;
-    if (!seen.has(key)) seen.set(key, edge);
-  }
-  return [...seen.values()];
-}
-
-export function buildGraph({ recipe }: GraphInput): BuiltGraph {
-  const surfaceNames = new Set<string>();
-  for (const modal of recipe.tracked_modals) surfaceNames.add(modal.name);
-  for (const bbox of recipe.tracked_bboxes) surfaceNames.add(bbox.name);
-
-  const rawEdges: RawEdge[] = [];
-  const missingSinks = new Set<string>();
-  for (const [journeyName, journey] of Object.entries(recipe.journeys)) {
-    inferEdgesFromJourney(journeyName, journey.steps as RecipeStep[], recipe, rawEdges, missingSinks);
-  }
-  const edges = dedupeEdges(rawEdges);
-
-  const failsBySurface = new Map<string, number>();
-  for (const edge of edges) {
-    if (edge.kind === "fail") {
-      failsBySurface.set(edge.from, (failsBySurface.get(edge.from) ?? 0) + 1);
     }
   }
 
-  const nodes: Node<SurfaceNodeData>[] = [];
-  for (const name of surfaceNames) {
-    nodes.push({
-      id: name,
-      data: {
-        kind: surfaceKind(name, recipe),
-        label: name,
-        selectors: [],
-        failedTransitions: failsBySurface.get(name) ?? 0,
-      },
-      position: { x: 0, y: 0 },
-      type: "surface",
-    });
-  }
-  for (const sink of missingSinks) {
-    nodes.push({
-      id: sink,
-      data: {
-        kind: "missing",
-        label: sink.replace("missing:", ""),
-        selectors: [],
-        failedTransitions: 0,
-      },
-      position: { x: 0, y: 0 },
-      type: "surface",
-    });
-  }
-
-  const flowEdges: Edge[] = edges.map((edge, idx) => ({
-    id: `${edge.journey}-${idx}-${edge.from}-${edge.to}`,
-    source: edge.from,
-    target: edge.to,
-    label: edge.signal,
-    animated: edge.kind === "fail",
-    style: edge.kind === "fail"
-      ? { stroke: "#ff6b6b", strokeWidth: 2 }
-      : { stroke: "#5dd39e", strokeWidth: 2 },
-    labelStyle: { fill: "#7a8a9d", fontSize: 11 },
-    labelBgStyle: { fill: "#0e141b" },
-  }));
-
-  return layoutGraph({ nodes, edges: flowEdges });
+  return layoutGraph({ nodes, edges });
 }
 
 function layoutGraph(graph: BuiltGraph): BuiltGraph {

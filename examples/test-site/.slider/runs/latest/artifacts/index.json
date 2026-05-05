@@ -1,0 +1,40 @@
+{
+  "run_id": "run_10f980d7-19da-4b2b-9e98-2b1931e1128d",
+  "report_json": "report.json",
+  "report_md": "report.md",
+  "trace_zip": "artifacts/trace/desktop-trace.zip",
+  "active_recipe": {
+    "recipe_id": "uiprobe-test-site",
+    "recipe_version": "1",
+    "journey_id": "default"
+  },
+  "steps": [
+    {
+      "step_id": "desktop-step_01",
+      "screenshot_path": "artifacts/screenshots/desktop-step_01.png",
+      "dom_snapshot_path": "artifacts/dom/desktop-step_01.html"
+    },
+    {
+      "step_id": "desktop-step_02",
+      "screenshot_path": "artifacts/screenshots/desktop-step_02.png",
+      "dom_snapshot_path": "artifacts/dom/desktop-step_02.html"
+    },
+    {
+      "step_id": "desktop-step_03",
+      "screenshot_path": "artifacts/screenshots/desktop-step_03.png",
+      "dom_snapshot_path": "artifacts/dom/desktop-step_03.html"
+    }
+  ],
+  "findings": [
+    {
+      "finding_id": "info-5193aa",
+      "evidence_refs": [
+        "artifacts/screenshots/desktop-step_01.png",
+        "artifacts/dom/desktop-step_01.html",
+        "artifacts/screenshots/desktop-step_02.png",
+        "artifacts/dom/desktop-step_02.html"
+      ]
+    }
+  ],
+  "probes": []
+}

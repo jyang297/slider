@@ -178,6 +178,11 @@ function resolveLocalTargetPath(target: string, cwd: string): string | null {
   return null;
 }
 
+function looksLikeHostPort(value: string): boolean {
+  // localhost, 127.0.0.1, foo.test, bar:3000 — anything that has a port or is "localhost"
+  return /^(localhost|127\.0\.0\.1)(:\d+)?(\/.*)?$/.test(value) || /^[a-z0-9.-]+:\d+(\/.*)?$/i.test(value);
+}
+
 function defaultTarget(recipe: Recipe, cwd: string): string {
   const declared = recipe.targets[0];
   if (!declared) {
@@ -188,12 +193,15 @@ function defaultTarget(recipe: Recipe, cwd: string): string {
   if (/^https?:\/\//.test(declared) || declared.startsWith("file://")) {
     return declared;
   }
+  if (looksLikeHostPort(declared)) {
+    return `http://${declared}`;
+  }
   const resolved = resolveLocalTargetPath(declared, cwd);
   if (resolved) {
     return resolved;
   }
   throw new Error(
-    `recipe '${recipe.recipe_id}' targets '${declared}' but no matching file exists relative to ${cwd} or ${cwd}/test-site/. Pass --target.`,
+    `recipe '${recipe.recipe_id}' targets '${declared}' but no matching file exists relative to ${cwd} or ${cwd}/test-site/. If '${declared}' is a URL, prefix it with http:// or https://. Otherwise pass --target.`,
   );
 }
 

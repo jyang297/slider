@@ -8,6 +8,7 @@ import { initCommand } from "./commands/init.js";
 import { judgeCommand } from "./commands/judge.js";
 import { reviewCommand } from "./commands/review.js";
 import { uiCommand } from "./commands/ui.js";
+import { uninstallCommand } from "./commands/uninstall.js";
 import { useCommand } from "./commands/use.js";
 
 async function main(): Promise<void> {
@@ -49,6 +50,10 @@ async function main(): Promise<void> {
     await costCommand(args);
     return;
   }
+  if (command === "uninstall") {
+    await uninstallCommand(args);
+    return;
+  }
 
   console.error("Usage:");
   console.error("  slider init [--id <slug>] [--target <url>] [--source <dir>] [--yes] [--force]");
@@ -79,6 +84,9 @@ async function main(): Promise<void> {
   console.error("  slider config doctor");
   console.error("  slider config set-model <provider>:<model-id>");
   console.error("  slider config set-key <provider>");
+  console.error("  slider uninstall [--user] [--dry-run] [--yes]");
+  console.error("    Remove slider's project-local files (config, decks/<id>/, recipes/<id>/, .slider/, agent skill).");
+  console.error("    --user also wipes ~/.slider/. --dry-run previews. --yes skips the prompt.");
   process.exitCode = 1;
 }
 

@@ -1,0 +1,19 @@
+[
+  {
+    "slide_id": "main",
+    "deck_id": "uiprobe-test-site",
+    "surface_type": "page",
+    "route_pattern": "/",
+    "surface_id": "main",
+    "title": "uiprobe-test-site · main",
+    "expected_outcome": "",
+    "journey_refs": [
+      "default"
+    ],
+    "target_elements": [],
+    "speaker_notes": [],
+    "special_checks": [],
+    "recent_changes": [],
+    "known_risks": []
+  }
+]

@@ -150,6 +150,7 @@ A 30-second wizard that:
 - slugifies the project id
 - scans your source so you can see how many `data-uiprobe` surfaces are already there
 - writes `slider.config.json`, `recipes/<id>/recipe.json`, `decks/<id>/deck.json`, `decks/<id>/slides.json`
+- writes `.claude/skills/slider/SKILL.md` and `AGENTS.md` so your coding agent picks slider up automatically (see [Use from your coding agent](#use-from-your-coding-agent) below)
 
 The generated recipe is intentionally **minimal**: one `default` journey that just navigates and snapshots, zero checks. That's enough to run.
 
@@ -165,6 +166,46 @@ Flags:
 slider init --yes                    # accept all defaults non-interactively
 slider init --target http://app.test --source web --id my-app
 slider init --force                  # overwrite existing files
+```
+
+---
+
+## Use from your coding agent
+
+`slider init` drops two skill files at your project root so coding agents
+notice slider and use it on UI tasks:
+
+| File | Audience | How it's picked up |
+| --- | --- | --- |
+| `.claude/skills/slider/SKILL.md` | Claude Code | Auto-discovered. Invoke as `/slider`, or Claude reads it whenever the current task matches the skill description. |
+| `AGENTS.md` | Codex, Cursor, Aider, generic agents | Auto-loaded into the agent's context on session start. |
+
+Both files contain the same compact instruction set: *when* to reach for slider
+(UI bug, layout glitch, "verify this flow"), *which* commands to run (`slider
+review` / `ask` / `judge`), *where* output lands (`.slider/runs/latest/`), and
+the read-only contract (slider observes; the agent edits code).
+
+The skill also tells the agent to **read the deck before editing UI**. Slide
+notes in `decks/<id>/slides.json` capture the user's stated expectations (e.g.
+*"landing page should be colorful"*) and slider's VLM judges screenshots
+against those same notes after every run — so when you write a slide note, the
+human, the agent, and the model all share one source of truth.
+
+**Customize them** — edit either file directly. They're plain markdown. Keep
+the tone short; everything in these files goes into your agent's context window
+on every relevant task. If you already had an `AGENTS.md`, slider skips it and
+prints `[skip] AGENTS.md` — manually copy the snippet from
+`.claude/skills/slider/SKILL.md` (drop the YAML frontmatter) into your existing
+`AGENTS.md`, or re-run with `slider init --force`.
+
+Sanity-check the integration:
+
+```sh
+# Claude Code
+claude   # then type: /slider     # the skill should appear in the menu
+
+# Codex / Cursor / others
+# Open the project; the agent should now mention slider when you describe a UI bug.
 ```
 
 ---
@@ -298,7 +339,19 @@ slider deck reset <deck-id> --notes-only           # just speaker_notes
 slider config doctor                               # keys / model / dotenv state
 slider config set-model <provider>:<model>         # persist default model
 slider config set-key <provider>                   # store API key (reads stdin)
+
+# Uninstall
+slider uninstall                                   # remove project-local files (config, decks/<id>, recipes/<id>, .slider/, agent skill)
+slider uninstall --user                            # also wipe ~/.slider/ (credentials, cost log, model pref)
+slider uninstall --dry-run                         # preview only — touch nothing
 ```
+
+`slider uninstall` is conservative by design: it only deletes paths it can prove
+slider authored. If you customized `AGENTS.md` after `slider init` wrote it,
+uninstall leaves it alone and tells you so. `data-uiprobe="..."` attributes you
+added to your own source are never touched — uninstall prints a `grep` snippet
+so you can find and remove them yourself. To remove the global `slider`
+command, run `npm uninstall -g slider`.
 
 ---
 

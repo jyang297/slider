@@ -10,8 +10,9 @@ export default function GraphSection({ state }: Props): JSX.Element {
     <div>
       <h1 className="section-title">Graph</h1>
       <p className="section-sub">
-        Recipe-derived flow: surfaces are nodes; edges are journey-step transitions. Red rings on
-        nodes with at least one expected-but-failed signal.
+        Slide map. Nodes are slides (pages, modals, panels). Edges show which modals each page
+        can reach. Sub-element bboxes don't appear here — Slides view lists them, but the graph
+        operates at interface granularity.
       </p>
       <GraphTab state={state} />
     </div>

@@ -1,13 +1,13 @@
 import type { UiState } from "../types";
 import CostBadge from "./CostBadge";
 
-export type SectionKey = "findings" | "guidance" | "scenarios" | "surfaces" | "graph";
+export type SectionKey = "findings" | "guidance" | "scenarios" | "slides" | "graph";
 
 interface Props {
   state: UiState;
   active: SectionKey;
   scenarioCount: number;
-  unackedSurfaces: number;
+  unackedSlides: number;
   onSelect: (key: SectionKey) => void;
 }
 
@@ -18,7 +18,7 @@ interface Item {
   hint?: string;
 }
 
-export default function SidebarNav({ state, active, scenarioCount, unackedSurfaces, onSelect }: Props): JSX.Element {
+export default function SidebarNav({ state, active, scenarioCount, unackedSlides, onSelect }: Props): JSX.Element {
   const findings = state.latestRun?.findings.length ?? 0;
   const noteCount = (state.deck.global_guidance?.length ?? 0) + state.slides.reduce(
     (acc, slide) => acc + slide.speaker_notes.length + slide.special_checks.length,
@@ -29,8 +29,8 @@ export default function SidebarNav({ state, active, scenarioCount, unackedSurfac
     { key: "findings", label: "Findings", badge: findings, hint: "latest run" },
     { key: "guidance", label: "Guidance", badge: noteCount, hint: "what the agent reads" },
     { key: "scenarios", label: "Scenarios", badge: scenarioCount, hint: ".md plans" },
-    { key: "surfaces", label: "Surfaces", badge: unackedSurfaces, hint: "tracked elements" },
-    { key: "graph", label: "Graph", hint: "recipe transitions" },
+    { key: "slides", label: "Slides", badge: unackedSlides, hint: "interfaces (page / modal / panel)" },
+    { key: "graph", label: "Graph", hint: "slide map" },
   ];
 
   return (

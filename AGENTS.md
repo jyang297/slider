@@ -111,6 +111,7 @@ slider ask --list
 - `slider config set-*` — API keys / model defaults are the human's call
 - `slider init` — only on first project setup, with explicit human direction
 - `slider use <other-deck>` — switching decks is a human-level decision
+- `slider uninstall` — destructive. Only on explicit human request to drop slider from this project
 
 ---
 

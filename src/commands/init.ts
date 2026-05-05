@@ -270,6 +270,67 @@ function starterScenarios(args: { id: string; discoveredSurfaces: string[] }): A
   ];
 }
 
+export const AGENT_SKILL_BODY = `# slider — UI debugger
+
+Read-only browser tester. You edit code; slider tells you what's broken.
+
+## When to use slider
+
+- User reports a UI bug, layout glitch, mobile-only issue, or broken interaction
+- User asks "does X still work" / "verify Y" — anything that needs a real browser
+- After UI edits, before claiming the task is done
+
+## Before you edit any UI: read the deck
+
+The user's expectations live in \`decks/<deck-id>/slides.json\`. Each slide is one
+interface (page / modal / panel). Before editing a UI component, find the slide
+whose \`route_pattern\` (or \`surface_id\`, for modals) matches what you're about
+to touch, and read its \`speaker_notes\` and \`special_checks\`. Those entries are
+the user's stated rules — color preferences, layout invariants, "don't break X".
+
+Also check \`decks/<deck-id>/deck.json\` for \`global_guidance\` (rules that apply
+across the whole app).
+
+If the user just told you "make the home page colorful", and \`slides.json\` for
+the home slide already says "landing page should be colorful", you're not
+discovering a new requirement — you're executing an existing one. After the
+edit, \`slider review\` will judge your output against that same note.
+
+## Three commands
+
+\`\`\`sh
+slider review                                         # run the configured deck
+slider ask "verify Escape closes the composer modal"  # ad-hoc plan, generated + run
+slider judge "is the hero heading aligned correctly?" # vision check on latest screenshots
+\`\`\`
+
+Output: \`.slider/runs/latest/report.md\` (humans) + \`report.json\` (you).
+Screenshots: \`.slider/runs/latest/artifacts/screenshots/*.png\`.
+
+## After you edit: capture new intent
+
+If a finding surfaces something the user cares about that wasn't in the deck
+yet (e.g., they said "the submit button should always stay visible"), write
+that as a one-line note in the relevant slide's \`speaker_notes\` so the next
+\`slider review\` enforces it. The deck is the project's growing contract.
+
+## Read-only contract
+
+slider NEVER edits source. After running, read \`report.md\`, then make code edits yourself based on findings.
+
+## Stuck?
+
+- \`slider config doctor\` — verify API keys + model are set
+- \`slider ui\` — web dashboard at http://localhost:4321
+`;
+
+const CLAUDE_SKILL = `---
+name: slider
+description: UI debugger — read-only browser tester. Use when the user reports a UI bug, layout glitch, mobile-only issue, or asks to verify a flow in a real browser.
+---
+
+${AGENT_SKILL_BODY}`;
+
 function takeFlag(args: string[], name: string): string | null {
   const idx = args.indexOf(name);
   return idx !== -1 && idx < args.length - 1 ? args[idx + 1] : null;
@@ -283,6 +344,15 @@ function normalizeSourceRoot(input: string): string {
   // Trim, drop leading "./", strip trailing slashes. Empty / "." -> ".".
   const trimmed = input.trim().replace(/^\.\//, "").replace(/\/+$/, "");
   return trimmed === "" ? "." : trimmed;
+}
+
+function normalizeTarget(input: string): string {
+  const trimmed = input.trim();
+  if (/^https?:\/\//.test(trimmed) || trimmed.startsWith("file://")) return trimmed;
+  if (/^(localhost|127\.0\.0\.1)(:\d+)?(\/.*)?$/.test(trimmed) || /^[a-z0-9.-]+:\d+(\/.*)?$/i.test(trimmed)) {
+    return `http://${trimmed}`;
+  }
+  return trimmed;
 }
 
 function usage(): void {
@@ -323,7 +393,7 @@ export async function initCommand(args: string[]): Promise<void> {
   console.log("");
 
   let id = cliId ?? detected.packageId;
-  let target = cliTarget ?? "http://localhost:3000";
+  let target = normalizeTarget(cliTarget ?? "http://localhost:3000");
   let sourceRoot = normalizeSourceRoot(cliSource ?? detected.sourceRoot);
   let starterJourney = true;
 
@@ -331,7 +401,7 @@ export async function initCommand(args: string[]): Promise<void> {
     const rl = createInterface({ input: stdin, output: stdout });
     try {
       id = slugify(await ask(rl, "Project id", id));
-      target = await ask(rl, "Target URL", target);
+      target = normalizeTarget(await ask(rl, "Target URL", target));
       sourceRoot = normalizeSourceRoot(await ask(rl, "Source root to scan", sourceRoot));
       starterJourney = await askYesNo(
         rl,
@@ -379,6 +449,8 @@ export async function initCommand(args: string[]): Promise<void> {
       rel: path.join("decks", id, "scenarios", entry.name),
       contents: entry.contents,
     })),
+    { rel: path.join(".claude", "skills", "slider", "SKILL.md"), contents: CLAUDE_SKILL },
+    { rel: "AGENTS.md", contents: AGENT_SKILL_BODY },
   ];
 
   let wrote = 0;
@@ -413,4 +485,9 @@ export async function initCommand(args: string[]): Promise<void> {
   console.log("  slider ui                     # web dashboard at http://localhost:4321");
   console.log("  slider config doctor          # verify keys / model are wired");
   console.log("  slider cost                   # per-call cost summary (you only)");
+  console.log("");
+  console.log("Agent integration (Claude Code, Codex, Cursor, …):");
+  console.log("  .claude/skills/slider/SKILL.md   # Claude Code picks this up — invoke as /slider");
+  console.log("  AGENTS.md                        # Codex / Cursor / generic agents read this");
+  console.log("  Edit either file to customize what your coding agent reads about slider.");
 }

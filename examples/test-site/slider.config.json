@@ -1,0 +1,7 @@
+{
+  "deck": "uiprobe-test-site",
+  "recipe": "uiprobe-test-site",
+  "decks_root": "decks",
+  "recipes_root": "recipes",
+  "source_root": "app"
+}
